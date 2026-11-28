@@ -6,8 +6,8 @@ related: [xss, https, cors, server-side-rendering]
 
 ## Tóm tắt
 
-CSP giới hạn tài nguyên và script mà document được dùng.
-Triển khai chính sách đã kiểm thử như lớp phòng thủ thêm; giữ render an toàn.
+CSP giới hạn script và tài nguyên của document.
+Đây là lớp phòng thủ thêm; vẫn cần render an toàn.
 
 <VisualPanel tabs={['code', 'diagram']}>
 <VisualTab kind="code">
@@ -50,19 +50,18 @@ Placeholder không phải nonce production; đánh giá style, kết nối, ản
 
 ## Ý chính
 
-- Coi CSP là ranh giới thực thi bổ sung.
+- CSP bổ sung phòng thủ; kiểm thử luồng thật.
 - Dùng nonce mới khó đoán hoặc hash đã kiểm chứng.
-- Kiểm thử chính sách với luồng ứng dụng thật.
-- Giữ chính sách và HTML đã cache nhất quán.
-- Theo dõi báo cáo mà không làm lộ dữ liệu nhạy cảm.
+- Giữ HTML cache khớp chính sách.
+- Báo cáo không được lộ dữ liệu nhạy cảm.
 
 ## Cân nhắc
 
-| Cách làm         | Ưu điểm                   | Hạn chế                    |
-| ---------------- | ------------------------- | -------------------------- |
-| Chính sách nonce | Script động               | Truyền nonce mỗi phản hồi  |
-| Chính sách hash  | Code inline ổn định       | Gắn với nội dung chính xác |
-| Report-only      | Bằng chứng khi triển khai | Không chặn                 |
+| Cách        | Ưu điểm        | Hạn chế            |
+| ----------- | -------------- | ------------------ |
+| Nonce       | Script động    | Nonce mỗi phản hồi |
+| Hash        | Inline cố định | Khớp chính xác     |
+| Report-only | Thử rollout    | Không chặn         |
 
 ## Câu hỏi phỏng vấn
 

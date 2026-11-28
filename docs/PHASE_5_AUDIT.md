@@ -1,8 +1,8 @@
 # Phase 5 audit
 
 Recorded on 2026-11-28 against a Next.js 16.2.9 production build, served on port 3101 because another worktree owns port 3100.
-The build includes all 81 English topics and 14 section overviews, with Vietnamese UI and the documented content fallback.
-Vietnamese topic and overview translations follow in Phase 6.
+The Phase 5 baseline included all 81 English topics and 14 section overviews, with Vietnamese UI and the documented content fallback.
+The Phase 6 revalidation below covers the completed Vietnamese corpus and the removal of that fallback.
 
 ## Static delivery
 
@@ -77,7 +77,8 @@ The Docker builder accepts `--build-arg SITE_URL=https://your-domain.example` fo
 All public pages expose a canonical URL, reciprocal English/Vietnamese alternatives, an English `x-default`, Open Graph metadata and a Twitter large-image card.
 The sitemap lists 196 unique canonical URLs with reciprocal language alternatives and no redundant `/en` URLs.
 JSON-LD describes a page, section collection or learning resource and its parent website, escaping `<` before embedding authored text.
-Topic schemas preserve the actual content language while translations are pending.
+The Phase 5 topic schemas preserved the actual content language while translations were pending.
+With Phase 6 complete, every topic and section overview has authored content in its requested locale.
 Share images are static 1200 by 630 PNGs, use a locally bundled OFL-licensed IBM Plex Sans font and remain crawlable through robots rules.
 The E2E suite verifies image responses, dimensions, unknown-image 404s, delivered metadata and sitemap destinations.
 
@@ -96,3 +97,39 @@ Both are fixed with browser regressions, and the final spec review has no unreso
 The production build, type-check, lint and formatting pass.
 All 853 unit tests pass with 94.48% line coverage.
 All 222 desktop/mobile E2E tests pass, with ten device-specific skips.
+
+## Phase 6 revalidation
+
+Recorded on 2026-11-29 in Asia/Ho_Chi_Minh against the completed English and Vietnamese corpus, using a production preview on port 3102.
+The audit now measures six routes and separate English/Vietnamese interaction sessions.
+Reproduce it with `AUDIT_BASE_URL=http://localhost:3102 pnpm audit:performance` after building and starting the production preview with the validated `SITE_URL`.
+Lighthouse 13.6.0, Chromium 159.0.8154.6 and Node.js 24.15.0 match the baseline toolchain.
+
+| Route                             | Performance scores | Median LCP | Median CLS | Median TBT |
+| --------------------------------- | ------------------ | ---------- | ---------- | ---------- |
+| `/`                               | 100, 100, 100      | 904 ms     | 0          | 9.5 ms     |
+| `/topics/websockets`              | 100, 100, 100      | 904 ms     | 0          | 8.5 ms     |
+| `/vi/framework`                   | 100, 100, 100      | 904 ms     | 0          | 7 ms       |
+| `/flashcards`                     | 100, 100, 100      | 1054 ms    | 0          | 9 ms       |
+| `/vi/topics/input-method-editors` | 100, 100, 100      | 904 ms     | 0          | 8.5 ms     |
+| `/vi/flashcards`                  | 100, 100, 100      | 1054 ms    | 0          | 8.5 ms     |
+
+Across eighteen runs, LCP ranges from 904 to 1055 ms, CLS remains zero and TBT ranges from 6.5 to 14.5 ms.
+The unthrottled English interaction session records 41 entries at or above the 16 ms threshold, with a maximum of 56 ms.
+The Vietnamese session records 43 such entries, with a maximum of 48 ms.
+These remain lab samples rather than production field INP or percentile claims.
+
+A complete HTTP audit checks all 196 public pages and all 196 Open Graph images.
+Every page returns a prerender cache hit, the requested HTML and JSON-LD language, canonical URL, reciprocal language alternatives and share metadata.
+All 162 topic pages deliver their authored description and localized summary heading, with no English language wrapper on Vietnamese pages.
+All 196 images return 1200 by 630 PNGs, and the prerender manifest contains every page and image route.
+
+The full desktop/mobile E2E suite passes 266 tests with fourteen device-specific skips.
+It checks every English and Vietnamese summary, every Vietnamese lesson at 320 pixels, all translated section overviews, study flows and the expanded accessibility matrix in both themes.
+The CSP system-font regression first reproduces an 827.75-pixel summary against the 820-pixel limit; compacted copy and table cells pass the same browser path.
+The Linux CI failure that prompted it measured 847.75 pixels before the fix.
+
+All 1,624 unit tests pass with 94.49% line coverage.
+Removing a Vietnamese overview previously allowed a production build and delivered English below a Vietnamese URL; the shared translation guard now rejects the same build with the missing file path.
+All 214 distinct reference URLs across the 81 Vietnamese lessons return HTTP 200.
+The final standards and spec reviews have no unresolved findings.

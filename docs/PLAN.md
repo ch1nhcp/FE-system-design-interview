@@ -7,7 +7,8 @@ Every checklist topic gets its own cheatsheet page with examples, diagrams and a
 
 - Depth: each topic is a one-screen cheatsheet, followed by a collapsed "Deep dive" section.
 - Visuals: every topic page has a visual panel next to the cheatsheet with an animation, a diagram or a code example.
-- Language: English and Vietnamese content are both required for every topic and section overview. The English-fallback notice used during Phase 6 was removed once every translation existed; a missing translation now fails the build.
+- Language: English and Vietnamese content are both required for every topic and section overview.
+  The English-fallback notice used during Phase 6 was removed once every translation existed; a missing translation now fails the build.
 - The full completion goal includes Vietnamese topic content and section overviews after the core phases.
 - Case studies remain out of scope.
 - Content is original. The GreatFrontEnd cheatsheet only provides the checklist structure and is credited as the source.
@@ -327,3 +328,27 @@ Summary height was checked with a production build at 1440 by 900 before E2E.
 Translated TL;DR paragraphs wrap more than English, so several were shortened to two lines; two trade-off tables were shortened where cells wrapped.
 All 81 Vietnamese summaries stay at or below 795 pixels locally, preserving the Linux CI headroom.
 All 111 distinct reference URLs in the new translations return HTTP 200.
+
+### Completion verification
+
+All planned implementation is present in the Phase 6 PR branch: 81 English lessons, 81 Vietnamese lessons and 14 section overviews per locale.
+The remaining review and merge status is tracked by PR #17; case studies remain outside scope.
+The final standards and spec reviews have no unresolved findings.
+The overview fallback gap found in review now shares the topic translation guard.
+A missing Vietnamese overview was reproduced as an English heading under a Vietnamese URL; removing the same file now fails the production build with its path.
+
+A Linux CI failure exposed a CSP summary above the 820-pixel budget.
+The compacted summary preserves the detailed explanation and answers, and a system-font browser regression passes after first reproducing the failure.
+The maximum height across all 81 Vietnamese summaries is now 794.375 pixels locally.
+Desktop light/dark and 320-pixel visual checks cover CSP, RTL, locale formatting, IME and the i18n overview in addition to the earlier content groups.
+
+The production build, type-check, lint and formatting gates pass.
+All 1,624 unit tests pass with 94.49% line coverage, and all 266 desktop/mobile E2E tests pass with fourteen device-specific skips.
+A complete HTTP and prerender-manifest audit verifies all 196 public pages and all 196 1200 by 630 Open Graph images, including language, canonical URLs, reciprocal alternatives and authored topic descriptions.
+All 214 distinct reference URLs across the Vietnamese lessons return HTTP 200.
+
+The final performance audit runs three cold Lighthouse navigations on six routes, including Vietnamese lesson and flashcard pages, plus separate interaction sessions for each locale.
+All eighteen runs score 100, with LCP from 904 to 1055 ms, CLS zero and TBT from 6.5 to 14.5 ms.
+The English interaction sample peaks at 56 ms and the Vietnamese sample at 48 ms; these are lab samples rather than field INP measurements.
+The [Phase 5 audit](./PHASE_5_AUDIT.md#phase-6-revalidation) records the final corpus measurements and their limits.
+The production domain remains a deployment configuration input, and no deployment or field percentile is claimed.

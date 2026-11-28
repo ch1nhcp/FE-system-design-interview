@@ -39,6 +39,18 @@ test('keeps every translated summary within one desktop screen', async ({ page, 
   }
 });
 
+test('keeps the CSP summary within one screen with a system font', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The desktop reading budget applies to the wide layout');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/vi/topics/csp');
+  await page.addStyleTag({ content: 'body { font-family: system-ui; }' });
+  const start = await page.getByRole('heading', { name: 'Tóm tắt', exact: true }).boundingBox();
+  const end = await page.locator('.topic-body > details').last().boundingBox();
+  expect(start).not.toBeNull();
+  expect(end).not.toBeNull();
+  expect(end!.y - start!.y).toBeLessThanOrEqual(820);
+});
+
 test('searches translated questions and studies translated flashcard answers', async ({ page }) => {
   await page.goto('/vi');
   await page.getByRole('button', { name: /Tìm chủ đề/ }).click();

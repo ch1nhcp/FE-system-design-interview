@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import path from 'node:path';
 
@@ -7,7 +7,14 @@ import lighthouse from 'lighthouse';
 
 const baseUrl = process.env.AUDIT_BASE_URL ?? 'http://localhost:3101';
 const output = process.env.AUDIT_OUTPUT_DIR ?? 'artifacts/performance';
-const paths = ['/', '/topics/websockets', '/vi/framework', '/flashcards'];
+const paths = [
+  '/',
+  '/topics/websockets',
+  '/vi/framework',
+  '/flashcards',
+  '/vi/topics/input-method-editors',
+  '/vi/flashcards',
+];
 const server = createServer();
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
@@ -39,27 +46,38 @@ try {
       console.log(JSON.stringify(metrics));
     }
   }
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await page.addInitScript(() => {
-    window.auditInteractions = [];
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        if (entry.interactionId) window.auditInteractions.push(entry.duration);
-      }
-    }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
-  });
-  await page.goto(new URL('/flashcards', baseUrl).href);
-  await page.getByRole('button', { name: 'Show answer', exact: true }).click();
-  await page.getByRole('button', { name: 'Next card', exact: true }).click();
-  await page.getByRole('button', { name: 'Review this topic again', exact: true }).click();
-  await page.getByRole('button', { name: /Search topics/ }).click();
-  await page.getByRole('combobox', { name: 'Search topics', exact: true }).pressSequentially('WebSockets');
-  await page.getByRole('option').first().waitFor();
-  await page.keyboard.press('Escape');
-  // Event Timing entries are delivered after the interaction and its next paint.
-  await page.waitForTimeout(300);
-  const durations = await page.evaluate(() => window.auditInteractions);
+  const interactionSamples = [];
+  for (const locale of ['en', 'vi']) {
+    const messages = JSON.parse(await readFile(new URL(`../src/messages/${locale}.json`, import.meta.url), 'utf8'));
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      window.auditInteractions = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if (entry.interactionId) window.auditInteractions.push(entry.duration);
+        }
+      }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
+    });
+    await page.goto(new URL(`${locale === 'en' ? '' : '/vi'}/flashcards`, baseUrl).href);
+    await page.getByRole('button', { name: messages.Flashcards.showAnswer, exact: true }).click();
+    await page.getByRole('button', { name: messages.Flashcards.next, exact: true }).click();
+    await page.getByRole('button', { name: messages.Flashcards.markReview, exact: true }).click();
+    await page.getByRole('button', { name: new RegExp(messages.Search.title) }).click();
+    await page.getByRole('combobox', { name: messages.Search.title, exact: true }).pressSequentially('WebSockets');
+    await page.getByRole('option').first().waitFor();
+    await page.keyboard.press('Escape');
+    // Event Timing entries are delivered after the interaction and its next paint.
+    await page.waitForTimeout(300);
+    const durations = await page.evaluate(() => window.auditInteractions);
+    interactionSamples.push({
+      locale,
+      count: durations.length,
+      maximumDurationMs: durations.length ? Math.max(...durations) : null,
+      observationThresholdMs: 16,
+    });
+    await context.close();
+  }
   const summary = {
     generatedAt: new Date().toISOString(),
     lighthouseVersion: (await import('lighthouse/package.json', { with: { type: 'json' } })).default.version,
@@ -67,14 +85,10 @@ try {
     baseUrl,
     settings: 'Lighthouse default simulated mobile throttling; three cold navigations per route',
     results,
-    interactionSample: {
-      count: durations.length,
-      maximumDurationMs: durations.length ? Math.max(...durations) : null,
-      observationThresholdMs: 16,
-    },
+    interactionSamples,
   };
   await writeFile(path.join(output, 'summary.json'), JSON.stringify(summary, null, 2));
-  console.log(JSON.stringify(summary.interactionSample));
+  console.log(JSON.stringify(summary.interactionSamples));
 } finally {
   await browser.close();
 }
