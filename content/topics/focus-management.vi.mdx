@@ -1,0 +1,119 @@
+---
+description: Giữ focus bàn phím hiển thị, có thứ tự hợp lý và dễ đoán khi dialog, điều hướng và nội dung động làm giao diện thay đổi.
+visual: code
+related: [keyboard-interactions, wai-aria, visual-accessibility, ui-states]
+---
+
+## Tóm tắt
+
+Focus đánh dấu nơi đầu vào bàn phím được gửi tới.
+Giữ thứ tự và focus dễ đoán khi dialog, điều hướng hay nội dung động đổi ngữ cảnh.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Dialog native mở bằng `showModal` cung cấp hành vi modal, với tác vụ có nhãn và các hành động đóng tường minh.
+
+```html
+<button id="open-settings" type="button">Cài đặt ôn tập</button>
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog">
+    <h2 id="settings-title">Cài đặt ôn tập</h2>
+    <label
+      >Số phút mỗi ngày
+      <input name="minutes" type="number" min="1" value="20" autofocus />
+    </label>
+    <button value="save">Lưu</button>
+    <button value="cancel" formnovalidate>Hủy</button>
+  </form>
+</dialog>
+```
+
+```ts
+const opener = document.querySelector<HTMLButtonElement>('#open-settings');
+const dialog = document.querySelector<HTMLDialogElement>('#settings');
+if (opener && dialog) {
+  opener.addEventListener('click', () => dialog.showModal());
+}
+```
+
+Gắn ví dụ một lần với markup tương ứng; component tái sử dụng cần dọn dẹp vòng đời và phương án dự phòng tường minh nếu nút mở biến mất.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Vòng đời focus của modal" steps={[
+  { title: 'Trigger mở một tác vụ', note: 'Ghi nhớ control đã khởi tạo' },
+  { title: 'Focus vào modal', note: 'Chọn điểm bắt đầu hữu ích cho tác vụ này' },
+  { title: 'Bàn phím ở trong ngữ cảnh', note: 'Giữ focus trong modal kèm đường đóng dùng được' },
+  { title: 'Tác vụ đóng lại', note: 'Trả focus về trigger hoặc điểm dự phòng hợp lý' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Giữ thứ tự focus nhất quán với tác vụ và DOM.
+- Hiển thị focus rõ và tránh che khuất nó.
+- Chọn focus ban đầu của dialog theo nội dung thật.
+- Trả focus khi tác vụ tạm thời đóng lại.
+- Phân biệt focus với lựa chọn và thông báo.
+
+## Cân nhắc
+
+| Kỹ thuật         | Ưu điểm                  | Hạn chế             |
+| ---------------- | ------------------------ | ------------------- |
+| Dialog native    | Nền tảng modal           | Quyết định vòng đời |
+| Focus bằng code  | Định hướng rõ            | Có thể làm phiền    |
+| Status trực tiếp | Phản hồi không di chuyển | Không tự định hướng |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Focus nên bắt đầu ở đâu trong dialog?">
+
+Ở vị trí hữu ích cho tác vụ, như ô chỉnh sửa, heading giới thiệu cho nội dung có cấu trúc hoặc hành động an toàn trong xác nhận phá hủy.
+Đừng mặc định rằng luôn focus phần tử tương tác đầu tiên cho ngữ cảnh đọc và quyết định tốt nhất.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Sau khi xóa một mục, focus nên đi đâu?">
+
+Nếu control đang focus không còn tồn tại, chuyển tới mục lân cận hợp lý hoặc heading hay hành động của collection.
+Chọn đích giữ được tính liên tục của tác vụ thay vì để focus rơi tùy ý về body của trang.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Thông báo đổi route có di chuyển focus không?">
+
+Không: thông báo và focus là hai cơ chế riêng.
+Chiến lược điều hướng phía client cần xét tiêu đề document, định hướng nội dung chính và tương tác hiện tại của người dùng mà không giành focus ở mỗi cập nhật nền.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Điều hướng focus dùng phần tử nhận focus native, thứ tự document và mọi lần di chuyển bằng code có chủ đích.
+Dùng `tabindex="-1"` cho đích có ý nghĩa được focus bằng code mà không cần tham gia thứ tự tab thông thường.
+Dialog modal native khi mở làm nội dung bên ngoài trở nên inert; chỉ đặt thuộc tính ARIA modal không triển khai hành vi đó.
+
+### Trường hợp biên
+
+- Header sticky hoặc lớp phủ cố định có thể che phần tử đang focus sau khi cuộn.
+- Đóng dialog sau khi nút mở đã bị xóa cần một đích dự phòng có ý nghĩa.
+- Ô đầu tiên của dialog phức tạp có thể là điểm bắt đầu kém nếu người dùng cần đọc nội dung giới thiệu trước khi hành động.
+
+### Lỗi thường gặp
+
+- Bỏ outline mà không có thay thế hiển thị rõ ràng.
+- Di chuyển focus khi làm mới dữ liệu định kỳ không làm đổi tác vụ của người dùng.
+- Dựa vào `aria-modal` để triển khai inert hoặc giữ focus bàn phím.
+
+### Tài liệu tham khảo
+
+- [Mẫu modal dialog của WAI](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+- [Phần tử dialog trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog)
+- [Thứ tự focus trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html)
+- [Focus không bị che trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)
+
+</DeepDive>

@@ -1,0 +1,120 @@
+---
+description: Giữ văn bản, control và thay đổi trạng thái nhận biết được nhờ độ tương phản, cỡ chữ dễ đọc, reflow và tín hiệu không dựa vào màu.
+visual: code
+related: [theming, focus-management, mobile-friendliness, alt-text]
+---
+
+## Tóm tắt
+
+Nội dung và control phải nhận biết được với mọi thị lực và zoom.
+Kết hợp tương phản, layout dễ đọc, focus rõ và tín hiệu ngoài màu.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Dùng style đọc co giãn được và thông báo lỗi tường minh bên cạnh việc đổi màu.
+
+```css
+.reading {
+  font-size: 1rem;
+  line-height: 1.5;
+  max-inline-size: 65ch;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+```
+
+```html
+<label for="email">Email</label>
+<input id="email" type="email" aria-invalid="true" aria-describedby="email-error" />
+<p id="email-error"><strong>Lỗi:</strong> Nhập địa chỉ email hợp lệ.</p>
+```
+
+Kiểm tra màu theme thật và độ rõ của focus; chỉ các khai báo style này không bảo đảm đủ độ tương phản.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Kiểm tra truy cập thị giác" steps={[
+  { title: 'Nhận biết nội dung và control', note: 'Kiểm tra tương phản chữ/nền và ranh giới hiển thị' },
+  { title: 'Nhận ra trạng thái', note: 'Dùng chữ, hình dạng hoặc tín hiệu khác kèm màu' },
+  { title: 'Phóng to và reflow', note: 'Tác vụ vẫn dùng được khi chữ lớn và layout hẹp' },
+  { title: 'Thử cách trình bày khác', note: 'Kiểm tra theme, forced colors và trạng thái focus' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Kiểm tra các cặp màu chữ và nền thực tế.
+- Không truyền đạt trạng thái quan trọng chỉ bằng màu.
+- Hỗ trợ phóng to chữ mà không mất nội dung hay chức năng.
+- Giữ control và focus nhận biết được ở mọi theme.
+- Kiểm tra reflow hẹp và chế độ forced colors.
+
+## Cân nhắc
+
+| Kiểm tra AA  | Mức tối thiểu phổ biến | Ngữ cảnh                |
+| ------------ | ---------------------- | ----------------------- |
+| Chữ thường   | 4,5:1                  | Văn bản áp dụng         |
+| Chữ lớn      | 3:1                    | Cỡ/độ đậm đã định nghĩa |
+| Thông tin UI | 3:1                    | Hình ảnh bắt buộc       |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="WCAG có yêu cầu một cỡ chữ tối thiểu không?">
+
+Không có con số cỡ chữ chung nào tự nó xác lập văn bản truy cập được.
+Đánh giá độ dễ đọc, quy tắc tương phản theo cỡ và độ đậm, khả năng phóng to, khoảng cách và khả năng dùng tác vụ khi nội dung reflow.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Viền đỏ có đủ để nhận ra lỗi không?">
+
+Không: người dùng có thể không nhận ra khác biệt màu hoặc không hiểu ô nào bị lỗi.
+Cung cấp thông báo lỗi rõ ràng gắn với ô nhập, kèm tín hiệu trạng thái phù hợp khác và hướng dẫn khắc phục hữu ích.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Qua kiểm tra tương phản là đủ truy cập chưa?">
+
+Nó chỉ là một phần bằng chứng cho cặp màu và trạng thái đã kiểm tra.
+Còn cần xem focus bàn phím, phóng to, reflow, cấu trúc ngữ nghĩa, trạng thái disabled và lỗi, và thông tin có giữ được ở chế độ hiển thị khác không.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Yêu cầu tương phản so sánh độ chói tương đối của văn bản hoặc thông tin hình ảnh áp dụng với nền liền kề.
+WCAG AA thường yêu cầu 4,5:1 cho chữ thường và 3:1 cho chữ lớn, với chữ lớn được định nghĩa theo cỡ và độ đậm chứ không theo tên class CSS.
+Thông tin hình ảnh bắt buộc của control và đồ họa có tiêu chí tương phản phi văn bản riêng cùng các ngoại lệ; không phải mọi đường trang trí đều chịu cùng quy tắc.
+
+### Chi tiết thiết kế
+
+Chữ lớn theo tiêu chí tương phản có cỡ ít nhất 18 point, hoặc 14 point đậm, tương ứng khoảng 24 pixel CSS hoặc 18,67 pixel CSS đậm.
+Kiểm tra chữ phóng tới 200 phần trăm mà không mất nội dung và kiểm tra tiêu chí reflow ở chiều rộng 320 pixel CSS liên quan, tính cả các ngoại lệ đã định nghĩa.
+Tiêu chí hiển thị focus và hình thức focus có yêu cầu và mức tuân thủ khác nhau, nên đừng coi một công thức outline là tuyên bố tuân thủ đầy đủ.
+
+### Trường hợp biên
+
+- Gradient, ảnh hoặc bề mặt trong mờ có thể khiến độ tương phản của chữ thay đổi trên cùng một phần tử.
+- Theme sáng có thể đạt trong khi màu placeholder, focus hoặc lỗi ở dark mode không đạt.
+- Chế độ forced colors có thể loại bỏ cách xử lý màu mà thiết kế giả định sẽ mang ý nghĩa.
+
+### Lỗi thường gặp
+
+- Tuyên bố một cỡ chữ cụ thể bảo đảm khả năng truy cập.
+- Chỉ kiểm tra chữ mặc định mà bỏ qua control, focus và trạng thái lỗi.
+- Cắt mất chữ đã phóng to hoặc đã dịch trong container cố định chiều cao.
+
+### Tài liệu tham khảo
+
+- [Tương phản tối thiểu trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+- [Tương phản phi văn bản trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+- [Phóng to chữ trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)
+- [Reflow trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
+
+</DeepDive>

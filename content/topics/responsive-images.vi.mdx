@@ -1,0 +1,119 @@
+---
+description: Cho trình duyệt ứng viên ảnh phù hợp và gợi ý layout trung thực, dùng picture khi cần art direction hoặc chọn định dạng.
+visual: code
+related: [adaptive-images, image-cdn, image-formats, preload-link]
+---
+
+## Tóm tắt
+
+Nguồn responsive cho trình duyệt chọn số pixel hợp với ô layout.
+Mô tả ô chính xác; dùng picture khi đổi khung cắt hoặc định dạng.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Ô được khai báo và CSS khớp nhau: toàn bộ chiều rộng viewport trên màn hình nhỏ, một nửa trên màn hình lớn.
+
+```html
+<img
+  class="course-photo"
+  src="/course-1280.webp"
+  srcset="/course-640.webp 640w, /course-1280.webp 1280w, /course-1920.webp 1920w"
+  sizes="(max-width: 48rem) 100vw, 50vw"
+  width="1920"
+  height="1080"
+  alt="Học viên đang xem lại một bài tập system design"
+/>
+```
+
+```css
+.course-photo {
+  inline-size: 50vw;
+  block-size: auto;
+}
+@media (max-width: 48rem) {
+  .course-photo {
+    inline-size: 100vw;
+  }
+}
+```
+
+Trong layout có padding hoặc giới hạn chiều rộng, cập nhật `sizes` để mô tả đúng ô thực tế thay vì sao chép các giá trị này.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Chọn ứng viên responsive" steps={[
+  { title: 'Đo ô dự định', note: 'CSS quyết định hình học hiển thị' },
+  { title: 'Khai báo chiều rộng ứng viên', note: 'Mỗi descriptor w khớp chiều rộng pixel của tài nguyên' },
+  { title: 'Mô tả ô trong sizes', note: 'Trình duyệt kết hợp với mật độ và điều kiện khác' },
+  { title: 'Kiểm tra currentSrc', note: 'Xem tài nguyên được chọn và byte thực nhận' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- CSS đặt layout; sizes mô tả ô dự kiến.
+- Descriptor chiều rộng phải khớp kích thước nguồn thật.
+- Giữ các biến thể độ phân giải nhất quán về tỷ lệ và ý nghĩa.
+- Dùng picture cho art direction hoặc nguồn có type.
+- Kiểm tra lựa chọn theo viewport, mật độ và trạng thái cache.
+
+## Cân nhắc
+
+| Kỹ thuật             | Ưu điểm                | Hạn chế             |
+| -------------------- | ---------------------- | ------------------- |
+| Ứng viên theo width  | Ô linh hoạt            | Cần sizes chính xác |
+| Ứng viên theo mật độ | Kích thước CSS cố định | Ít chi tiết layout  |
+| Source trong picture | Đổi crop, định dạng    | Thứ tự source       |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="sizes có thay đổi kích thước ảnh không?">
+
+Không: nó cung cấp thông tin để chọn nguồn, còn CSS và ngữ cảnh layout của phần tử quyết định kích thước hiển thị.
+Gợi ý sai có thể khiến trình duyệt tải nhiều pixel hơn ô thực tế cần.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Khi nào dùng picture thay vì chỉ srcset?">
+
+Khi khung cắt hoặc bố cục cần đổi theo điều kiện media, hoặc khi chọn định dạng ảnh có type kèm phương án dự phòng.
+Dùng ứng viên độ phân giải cho cùng nội dung hình ảnh ở các kích thước pixel khác nhau.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Một viewport có luôn chọn cùng một file không?">
+
+Không hẳn: mật độ thiết bị, ứng viên đã cache và chính sách chọn tài nguyên của trình duyệt có thể ảnh hưởng lựa chọn.
+Kiểm tra kết quả byte và chất lượng hữu ích mà không giả định trình duyệt luôn phải chọn đúng một URL.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Với nguồn dùng descriptor chiều rộng, trình duyệt đánh giá gợi ý ô và kích thước ứng viên để chọn tài nguyên phù hợp.
+Descriptor mật độ như `1x` và `2x` thay vào đó mô tả các phương án cho trường hợp kích thước CSS cố định.
+Không trộn descriptor chiều rộng và mật độ trong cùng một source set.
+
+### Trường hợp biên
+
+- Bỏ giá trị sizes cần thiết khi dùng ứng viên chiều rộng có thể dẫn tới giả định mặc định bằng chiều rộng viewport.
+- Ứng viên lớn đã cache trước đó có thể được tái dùng thay vì tải bản nhỏ hơn.
+- Nguồn art direction có thể cần kích thước tỷ lệ riêng hoặc quy tắc container để tránh dịch chuyển layout.
+
+### Lỗi thường gặp
+
+- Ghi một tài nguyên là 640w trong khi file thật có chiều rộng khác.
+- Viết 100vw cho ảnh nằm trong cột hẹp trên desktop.
+- Dùng picture mà không có img dự phòng và văn bản thay thế.
+
+### Tài liệu tham khảo
+
+- [Ảnh responsive trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images)
+- [Phần tử img trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img)
+- [Phần tử picture trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/picture)
+
+</DeepDive>

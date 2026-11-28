@@ -1,0 +1,112 @@
+---
+description: Chọn định dạng raster hoặc vector theo nội dung hình ảnh, độ trong suốt, chất lượng và yêu cầu giải mã.
+visual: code
+related: [image-cdn, responsive-images, compression, visual-accessibility]
+---
+
+## Tóm tắt
+
+Chọn định dạng raster hoặc vector theo nội dung và độ trung thực cần có.
+So sánh các biến thể đã encode thật và giữ phương án dự phòng phù hợp.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Trình duyệt dùng source khớp đầu tiên mà nó hỗ trợ; `img` cung cấp nội dung dự phòng và ngữ nghĩa.
+
+```html
+<picture>
+  <source type="image/avif" srcset="/landscape.avif" />
+  <source type="image/webp" srcset="/landscape.webp" />
+  <img src="/landscape.jpg" width="1200" height="800" alt="Ruộng bậc thang dưới một dãy núi" />
+</picture>
+```
+
+Với icon vector trang trí đặt cạnh văn bản hiển thị:
+
+```html
+<button type="button">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" />
+  </svg>
+  Thêm chủ đề
+</button>
+```
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Chọn định dạng" steps={[
+  { title: 'Xác định nội dung hình ảnh', note: 'Ảnh chụp, ảnh giao diện, icon hay animation' },
+  { title: 'Giữ độ trung thực cần thiết', note: 'Trong suốt, cạnh sắc, chữ và chuyển động' },
+  { title: 'So sánh encoding', note: 'Đánh giá byte thật, lỗi nén và chi phí giải mã' },
+  { title: 'Phân phối biến thể được hỗ trợ', note: 'Dùng type của source hoặc đàm phán đúng' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Raster encode pixel; SVG mô tả nội dung vector.
+- So sánh chất lượng và byte thật ở kích thước cần dùng.
+- Giữ alpha, cạnh sắc và animation khi cần.
+- Dùng SVG không bỏ được nhu cầu đặt tên truy cập.
+- Coi markup SVG không đáng tin là nội dung chủ động.
+
+## Cân nhắc
+
+| Nội dung        | Ứng viên        | Cần lưu ý               |
+| --------------- | --------------- | ----------------------- |
+| Ảnh chụp        | AVIF hoặc WebP  | Chi phí encode/decode   |
+| Đồ họa cạnh sắc | Raster lossless | Kích thước pixel        |
+| Icon đơn giản   | SVG             | Độ phức tạp, độ tin cậy |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="AVIF có luôn nhỏ hơn hoặc nhanh hơn WebP không?">
+
+Không: kết quả phụ thuộc nội dung, kích thước, thiết lập chất lượng và môi trường encode, decode.
+So sánh tài nguyên đại diện ở chất lượng hình ảnh chấp nhận được thay vì chọn chỉ theo tên định dạng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao SVG hữu ích cho icon?">
+
+Hình học vector đơn giản có thể phóng to sắc nét và kế thừa màu theme mà không phải duy trì nhiều biến thể mật độ pixel.
+Hình minh họa phức tạp vẫn có thể tốn kém, và icon phải có tên phù hợp hoặc được ẩn khi văn bản đã truyền đạt ý nghĩa.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Alt text đặt ở đâu trong picture?">
+
+Trên phần tử `img`, phần tử đại diện cho ảnh được chọn và phương án dự phòng.
+Các phần tử `source` mô tả tài nguyên ứng viên, không phải những ảnh truy cập riêng biệt.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Các biến thể raster đã encode đánh đổi kích thước file, độ trung thực hình ảnh và chi phí xử lý, còn SVG mô tả hình khối và nội dung vector khác.
+Dùng khai báo source theo định dạng hoặc đàm phán phía server được cấu hình tốt để phân phối biểu diễn phù hợp.
+Giữ thông tin màu, hướng ảnh và độ trong suốt cần thiết như một phần của pipeline biến đổi.
+
+### Trường hợp biên
+
+- Chữ trong ảnh chụp màn hình nén lossy có thể khó đọc dù một ảnh chụp với cùng thiết lập trông vẫn ổn.
+- Media động cần hành vi chuyển động, phát và giảm chuyển động có chủ đích.
+- SVG chèn trực tiếp vào trang có bề mặt bảo mật và styling khác với tài nguyên ảnh tách biệt.
+
+### Lỗi thường gặp
+
+- Thay mọi tài nguyên bằng một định dạng mà không kiểm tra chất lượng.
+- Dùng icon raster lớn khi hình học vector đơn giản là đủ.
+- Cho rằng hình dạng hiển thị của icon trang trí cung cấp tên truy cập cho nút.
+
+### Tài liệu tham khảo
+
+- [Hướng dẫn định dạng ảnh trên MDN](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types)
+- [Phần tử picture trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/picture)
+- [Văn bản thay thế cho ảnh chức năng của WAI](https://www.w3.org/WAI/tutorials/images/functional/)
+
+</DeepDive>

@@ -1,0 +1,115 @@
+---
+description: Trì hoãn ảnh không quan trọng trong khi để nội dung ban đầu được phát hiện sớm và giữ chỗ layout ổn định.
+visual: code
+related: [above-the-fold, loading-sequence, preload-link, core-web-vitals]
+---
+
+## Tóm tắt
+
+Lazy loading trì hoãn những ảnh chưa cần ngay.
+Để ảnh LCP ban đầu có khả năng xuất hiện được phát hiện sớm và giữ chỗ cho media phía sau.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Ví dụ giả định ảnh hero hiển thị ngay từ đầu và ảnh chi tiết nằm dưới viewport mục tiêu.
+
+```html
+<img src="/hero.webp" width="1200" height="600" fetchpriority="high" alt="Dashboard khóa học với các chủ đề ôn tập" />
+
+<img
+  src="/lesson-details.webp"
+  width="900"
+  height="600"
+  loading="lazy"
+  decoding="async"
+  alt="Dàn ý bài học chia thành ba giai đoạn ôn tập"
+/>
+```
+
+```css
+img {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+```
+
+`decoding` là gợi ý lập lịch giải mã, tách biệt với thời điểm request mạng bắt đầu.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Ưu tiên tải ảnh" steps={[
+  { title: 'Xác định nội dung ban đầu hữu ích', note: 'Kiểm tra các layout responsive đại diện' },
+  { title: 'Lộ ảnh quan trọng', note: 'Không giấu ảnh LCP sau cơ chế phát hiện lazy' },
+  { title: 'Trì hoãn media phía sau', note: 'Để lazy loading native quản lý ảnh đủ điều kiện' },
+  { title: 'Kiểm tra hình học và thời điểm', note: 'Xem request, giải mã và dịch chuyển hiển thị' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Trì hoãn ảnh dưới viewport khi phù hợp.
+- Tránh lazy load ảnh LCP ban đầu có khả năng xuất hiện.
+- Width và height giữ tỷ lệ khung hình nội tại.
+- Ngưỡng lazy native do trình duyệt quyết định.
+- Fetch priority và gợi ý decode giải quyết việc khác nhau.
+
+## Cân nhắc
+
+| Chính sách          | Ưu điểm         | Hạn chế                |
+| ------------------- | --------------- | ---------------------- |
+| Eager cho ảnh chính | Phát hiện sớm   | Băng thông ban đầu     |
+| Lazy native         | Ít việc ban đầu | Ngưỡng của trình duyệt |
+| Observer tự viết    | Hành vi cụ thể  | Thêm code vòng đời     |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao lazy loading có thể làm LCP tệ hơn?">
+
+Nếu ảnh lớn ban đầu bị trì hoãn tới khi trình duyệt xác nhận vị trí layout, việc phát hiện hoặc lập lịch có thể muộn hơn cần thiết.
+Đưa ảnh vào markup ban đầu và đánh giá độ ưu tiên của nó trong network trace.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="loading lazy có thay được width và height không?">
+
+Không: layout vẫn cần hình học hữu ích trước khi dữ liệu ảnh tới.
+Giữ tỷ lệ khung hình bằng kích thước hoặc container phù hợp, và bảo đảm CSS không làm méo nó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Khi nào nên dùng observer thay thế?">
+
+Khi hành vi liên quan tới nội dung không phải ảnh hoặc cần chính sách kích hoạt tùy chỉnh có chủ đích mà tải ảnh native không cung cấp.
+Giữ phương án dự phòng dùng được và dọn subscription thay vì mặc định thêm cơ chế observer cho ảnh thông thường.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trình duyệt dùng gợi ý tải và heuristic khoảng cách riêng để quyết định khi nào bắt đầu xử lý ảnh đủ điều kiện.
+Phát hiện tài nguyên, độ ưu tiên request, giải mã và hiển thị vẫn là các giai đoạn riêng.
+Kiểm tra các giai đoạn đó trên kết nối chậm và kích thước viewport đại diện trước khi đánh giá kết quả.
+
+### Trường hợp biên
+
+- Ảnh nằm dưới viewport ở layout này có thể hiển thị ngay ở layout khác.
+- Ảnh hoặc container chưa tải có kích thước bằng không có thể làm hành vi dựa trên visibility sai lệch.
+- Ảnh trong carousel ngang cần kiểm tra trong scroll container và trình duyệt thực tế.
+
+### Lỗi thường gặp
+
+- Thêm lazy loading cho mọi ảnh, kể cả ảnh hero ban đầu.
+- Cho rằng gợi ý decode trì hoãn việc truyền qua mạng.
+- Bỏ kích thước vì cuối cùng ảnh sẽ có kích thước tự nhiên.
+
+### Tài liệu tham khảo
+
+- [Thuộc tính tải ảnh trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img)
+- [Lazy loading ảnh ở cấp trình duyệt](https://web.dev/articles/browser-level-image-lazy-loading)
+- [Tối ưu LCP](https://web.dev/articles/optimize-lcp)
+
+</DeepDive>

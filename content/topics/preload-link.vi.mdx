@@ -1,0 +1,118 @@
+---
+description: Phát hiện sớm hơn một ảnh thực sự quan trọng bằng preload khớp với request ảnh mà trình duyệt sẽ dùng.
+visual: code
+related: [preloading-and-prefetching, responsive-images, image-lazy-loading, loading-sequence]
+---
+
+## Tóm tắt
+
+Preload giúp ảnh quan trọng bị phát hiện muộn được tìm thấy sớm hơn.
+Khớp với request sẽ dùng nó và kiểm tra tái dùng, không tải thừa.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Preload responsive và ảnh dùng cùng tập ứng viên và cùng gợi ý ô.
+
+```html
+<!-- Trong head của document. -->
+<link
+  rel="preload"
+  as="image"
+  type="image/webp"
+  href="/hero-1280.webp"
+  imagesrcset="/hero-640.webp 640w, /hero-1280.webp 1280w"
+  imagesizes="(max-width: 640px) 100vw, 640px"
+  fetchpriority="high"
+/>
+
+<!-- Ảnh tương ứng trong layout có đúng chiều rộng ô đã khai báo. -->
+<img
+  src="/hero-1280.webp"
+  srcset="/hero-640.webp 640w, /hero-1280.webp 1280w"
+  sizes="(max-width: 640px) 100vw, 640px"
+  width="1280"
+  height="720"
+  alt="Bản đồ trực quan lộ trình học của khóa học"
+/>
+```
+
+Kiểm tra mức hỗ trợ và network trace thực tế; ảnh đã được phát hiện sớm có thể không cần preload.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Khớp preload cho ảnh quan trọng" steps={[
+  { title: 'Tìm ảnh quan trọng phát hiện muộn', note: 'Xác định ảnh đang chặn nội dung hữu ích' },
+  { title: 'Đặt gợi ý tập trung', note: 'Dùng đích image và quy tắc ứng viên khớp nhau' },
+  { title: 'Dùng đúng biểu diễn', note: 'Khớp URL, credentials và cách chọn nguồn' },
+  { title: 'Kiểm tra tái dùng', note: 'Xem thời điểm sớm hơn mà không truyền trùng' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Nhắm tới tài nguyên quan trọng được đo là phát hiện muộn.
+- Dùng đúng đích và gợi ý định dạng được hỗ trợ.
+- Khớp ứng viên responsive và mô tả ô của chúng.
+- Đồng bộ CORS và credentials với phần tử dùng.
+- Kiểm tra việc làm trùng và tranh chấp băng thông.
+
+## Cân nhắc
+
+| Lựa chọn           | Ưu điểm          | Hạn chế              |
+| ------------------ | ---------------- | -------------------- |
+| Preload tập trung  | Phát hiện sớm    | Tốn băng thông sớm   |
+| Gợi ý ưu tiên      | Lập lịch tốt hơn | Trình duyệt tự quyết |
+| Phát hiện tự nhiên | Markup đơn giản  | URL ẩn bị muộn       |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao preload ảnh có thể bị lãng phí?">
+
+Phần tử sử dụng có thể chọn ứng viên responsive khác hoặc dùng thuộc tính request khác.
+Trang cũng có thể không bao giờ render ảnh đó, nên hãy kiểm tra tái dùng thật và tránh gợi ý suy đoán cho nội dung chưa chắc có trên trang hiện tại.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có nên preload cả AVIF lẫn WebP không?">
+
+Thường là không cho cùng một picture: trình duyệt có thể hỗ trợ cả hai và tải những biểu diễn nó sẽ không dùng.
+Chọn một chiến lược gợi ý có cơ sở và để các source có type trong picture lo phương án dự phòng mà không nhân đôi lượt tải quan trọng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Preload khác fetchpriority thế nào?">
+
+Preload giúp tài nguyên được phát hiện trước khi phần tử dùng nó tự tìm ra.
+Fetch priority ảnh hưởng việc lập lịch khi request đã được biết; bản thân nó không lộ được URL bị ẩn sau công việc muộn hơn.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trình duyệt có thể bắt đầu request khớp khi gặp resource hint và sau đó tái dùng nó cho phần tử sử dụng.
+Các thuộc tính preload ảnh responsive giúp chọn cùng biểu diễn với quy tắc chọn nguồn của ảnh.
+Trình duyệt chưa hỗ trợ preload responsive có thể dự phòng theo cách khác, nên đưa việc kiểm thử trình duyệt mục tiêu vào quyết định.
+
+### Trường hợp biên
+
+- Bộ tối ưu ảnh của framework có thể sinh URL khác với preload viết tay.
+- Khung cắt hero chọn qua điều kiện media của picture cần gợi ý có điều kiện tương ứng thay vì đoán ảnh desktop.
+- Ảnh đã preload vẫn có thể hiện muộn nếu giải mã hoặc render bị chặn.
+
+### Lỗi thường gặp
+
+- Preload mọi định dạng dự phòng hoặc nhiều ảnh ngoài màn hình.
+- Cho preload và img giá trị sizes không nhất quán.
+- Coi một lần truyền thành công là bằng chứng gợi ý đã rút ngắn đường quan trọng.
+
+### Tài liệu tham khảo
+
+- [Thuộc tính preload trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preload)
+- [Preload ảnh responsive trên web.dev](https://web.dev/articles/preload-responsive-images)
+- [Fetch Priority trên web.dev](https://web.dev/articles/fetch-priority)
+
+</DeepDive>

@@ -1,0 +1,36 @@
+## Chọn pipeline ảnh
+
+Bắt đầu từ mục đích của ảnh, ý nghĩa hình ảnh cần giữ và ô hiển thị thực tế.
+Phân phối, biểu diễn, chọn tài nguyên và khả năng truy cập giải quyết những phần khác nhau của vấn đề.
+
+| Quyết định                          | Kỹ thuật            | Cần kiểm tra                                               |
+| ----------------------------------- | ------------------- | ---------------------------------------------------------- |
+| Biến đổi và cache biến thể          | Image CDN           | Biến thể cho phép, định danh cache và truy cập riêng tư    |
+| Encode nội dung phù hợp             | Định dạng ảnh       | Byte thật, độ trung thực, độ trong suốt và chi phí giải mã |
+| Trì hoãn media không quan trọng     | Lazy loading native | Thời điểm LCP ban đầu và kích thước đã giữ chỗ             |
+| Giữ ý nghĩa khi không nhìn thấy     | Văn bản thay thế    | Vai trò trang trí, thông tin, chức năng hay phức tạp       |
+| Khớp pixel với ô                    | Nguồn responsive    | sizes trung thực, kích thước nguồn và currentSrc           |
+| Lộ URL quan trọng bị phát hiện muộn | Preload tập trung   | Request khớp và tái dùng mà không làm trùng                |
+| Đổi bố cục hoặc chi phí tùy chọn    | Ảnh thích ứng       | Khung cắt có ý nghĩa, lựa chọn tường minh và dự phòng      |
+
+## Giữ các hợp đồng khớp nhau
+
+Descriptor chiều rộng mô tả pixel của file nguồn; sizes mô tả ô CSS dự định; cả hai đều không thay thế layout thật.
+Image CDN có thể sinh biến thể, nhưng việc chọn nguồn vẫn cần ứng viên hữu ích và chính sách cache khớp với biểu diễn.
+Preload thay đổi việc phát hiện còn lazy loading trì hoãn công việc đủ điều kiện, nên tránh áp cả hai chính sách tùy tiện cho cùng một ảnh quan trọng.
+
+Văn bản thay thế thuộc về vai trò của ảnh trong trang này, kể cả khi nhiều biến thể dùng chung một định danh tài nguyên.
+Nếu art direction bỏ mất thông tin quan trọng, xem lại khung cắt và bản tương đương văn bản thay vì cho rằng file nhỏ hơn tự động chấp nhận được.
+
+## Xem lại kết quả
+
+| Kiểm tra                    | Bằng chứng                                                         |
+| --------------------------- | ------------------------------------------------------------------ |
+| Nội dung đầu tiên hữu ích   | Phát hiện tài nguyên, độ ưu tiên và trace LCP                      |
+| Biến thể được chọn hiệu quả | Ô hiển thị, currentSrc, kích thước thật và byte                    |
+| Hình học ổn định            | Tỷ lệ đã giữ chỗ và hành vi layout responsive                      |
+| Ý nghĩa truy cập được       | Văn bản thay thế theo ngữ cảnh và bản tương đương dữ liệu phức tạp |
+| Tái dùng đúng               | Preload khớp, định dạng đã đàm phán và biến thể cache              |
+
+Kiểm tra các viewport và mật độ đại diện, gồm cache ấm và mạng hạn chế.
+Đừng cho rằng một file được chọn chính xác hay một định dạng danh nghĩa chứng minh chất lượng trải nghiệm người dùng.

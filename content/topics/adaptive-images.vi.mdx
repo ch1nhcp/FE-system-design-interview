@@ -1,0 +1,118 @@
+---
+description: Điều chỉnh bố cục ảnh và chất lượng tùy chọn theo layout và lựa chọn tường minh mà vẫn giữ ý nghĩa hình ảnh thiết yếu.
+visual: code
+related: [responsive-images, adaptive-loading, image-cdn, alt-text]
+---
+
+## Tóm tắt
+
+Điều chỉnh bố cục và chi phí tùy chọn của ảnh mà không mất ý nghĩa.
+Tôn trọng lựa chọn tường minh; có dự phòng hữu ích khi thiếu gợi ý.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Art direction giữ chủ thể quan trọng trong khi đổi khung cắt cho layout hẹp.
+
+```html
+<picture>
+  <source media="(max-width: 48rem)" srcset="/student-portrait.webp" width="600" height="800" />
+  <img
+    src="/student-wide.webp"
+    width="1600"
+    height="900"
+    style="max-width: 100%; height: auto"
+    alt="Một học viên ghi chú trên sơ đồ system design"
+  />
+</picture>
+```
+
+Với chính sách phân phối, tách lựa chọn chất lượng tường minh khỏi gợi ý tùy chọn:
+
+```ts
+function chooseQuality(preference: 'standard' | 'high' | null, saveData?: boolean) {
+  if (preference !== null) return preference;
+  return saveData === true ? 'reduced' : 'standard';
+}
+```
+
+Gợi ý không xác định dùng chất lượng chuẩn, gợi ý tiết kiệm dữ liệu chọn biến thể giảm, và lựa chọn tường minh được ưu tiên.
+Dịch vụ ảnh phải định nghĩa biểu diễn hữu ích cho các tên chính sách đó.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Điều chỉnh phân phối ảnh có chủ đích" steps={[
+  { title: 'Giữ nội dung thiết yếu', note: 'Không cắt mất thông tin cần cho tác vụ' },
+  { title: 'Khớp layout và mật độ', note: 'Dùng ứng viên responsive và art direction có lý do' },
+  { title: 'Tôn trọng lựa chọn', note: 'Lựa chọn chất lượng tường minh thắng gợi ý thô' },
+  { title: 'Kiểm tra phương án dự phòng', note: 'Không biết năng lực vẫn phải cho ảnh hữu ích' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Phân biệt chọn độ phân giải với art direction.
+- Giữ chủ thể có ý nghĩa và văn bản thay thế.
+- Coi tín hiệu mạng là gợi ý thô, tùy chọn.
+- Tôn trọng lựa chọn chất lượng và tiết kiệm dữ liệu.
+- Giữ chọn nguồn, kích thước và cache nhất quán.
+
+## Cân nhắc
+
+| Kỹ thuật              | Ưu điểm               | Hạn chế            |
+| --------------------- | --------------------- | ------------------ |
+| Khung cắt khác        | Bố cục hữu ích        | Công biên tập      |
+| Chính sách chất lượng | Giảm chi phí tùy chọn | Lỗi nén dễ thấy    |
+| Điều khiển tường minh | Tôn trọng ý định      | Thêm quyết định UI |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Viewport nhỏ hơn có luôn là thiết bị chậm hơn không?">
+
+Không: hình học viewport không xác định tốc độ mạng, sức xử lý hay lựa chọn chất lượng của người dùng.
+Dùng điều kiện media cho bố cục và một chính sách riêng cho chi phí tài nguyên tùy chọn.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Nếu không có gợi ý kết nối thì sao?">
+
+Phục vụ mức nền hữu ích đã định nghĩa và cho người dùng yêu cầu mức chất lượng khác khi phù hợp.
+Không để nội dung thiết yếu phụ thuộc vào API trình duyệt hỗ trợ chưa đầy đủ hoặc nhãn thiết bị suy đoán.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Art direction có thể đổi ý nghĩa ảnh không?">
+
+Có, nếu khung cắt bỏ mất một người, nhãn hoặc quan hệ liên quan.
+Xem lại từng khung cắt và văn bản thay thế trong ngữ cảnh; dùng mô tả khác hoặc cách trình bày khác khi thông tin thực sự khác.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Pipeline thích ứng kết hợp khung cắt biên tập, chọn nguồn responsive và chính sách chất lượng tùy chọn.
+Điều kiện media chọn bố cục, còn kích thước ứng viên giúp trình duyệt chọn đủ pixel cho ô.
+Khi chính sách dùng gợi ý năng lực, kiểm tra tính năng trước và định nghĩa hành vi cho giá trị không xác định và thay đổi về sau.
+
+### Trường hợp biên
+
+- Tỷ lệ khung hình khác nhau cần hình học phù hợp để tránh dịch chuyển layout khi chọn nguồn hoặc đổi kích thước.
+- Ảnh chất lượng cao đã cache có thể tốt hơn việc tải thêm bản chất lượng thấp chỉ vì chính sách thay đổi trên danh nghĩa.
+- Yêu cầu chất lượng cao có chủ ý của người dùng không nên bị gợi ý cập nhật sau đó âm thầm đảo ngược.
+
+### Lỗi thường gặp
+
+- Coi chiều rộng viewport là phép đo băng thông chung.
+- Đổi src sau khi lượt tải lớn ban đầu đã bắt đầu.
+- Cắt mất nội dung thiết yếu nhưng giữ văn bản thay thế giờ đã sai.
+
+### Tài liệu tham khảo
+
+- [Ảnh responsive và art direction trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images)
+- [Adaptive loading trên web.dev](https://web.dev/articles/adaptive-loading-cds-2019)
+- [NetworkInformation.saveData trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation/saveData)
+
+</DeepDive>
