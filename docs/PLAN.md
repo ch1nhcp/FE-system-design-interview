@@ -7,7 +7,8 @@ Every checklist topic gets its own cheatsheet page with examples, diagrams and a
 
 - Depth: each topic is a one-screen cheatsheet, followed by a collapsed "Deep dive" section.
 - Visuals: every topic page has a visual panel next to the cheatsheet with an animation, a diagram or a code example.
-- Language: English content first. Vietnamese UI stays; topic pages without a Vietnamese translation show the English content with a notice.
+- Language: English and Vietnamese content are both required for every topic and section overview.
+  The English-fallback notice used during Phase 6 was removed once every translation existed; a missing translation now fails the build.
 - The full completion goal includes Vietnamese topic content and section overviews after the core phases.
 - Case studies remain out of scope.
 - Content is original. The GreatFrontEnd cheatsheet only provides the checklist structure and is credited as the source.
@@ -212,27 +213,33 @@ The deck now adjusts its index for all removed cards, and browser regressions ve
 - All 196 public pages and 196 Open Graph images now prerender, with `dynamic = 'error'` preventing a silent return to request-time rendering.
 - Metadata, canonical URLs, reciprocal language alternatives, the sitemap and escaped JSON-LD share the registry and localized page information.
 - Share images use a locally bundled font with Vietnamese glyphs and remain crawlable.
-- Production requires a validated `SITE_URL` at build time; CI validates an explicit HTTPS fixture origin and Docker retains the build argument.
+- Production requires a validated canonical origin at build time; explicit `SITE_URL` takes precedence, Vercel can provide its managed production domain, and Docker retains the explicit build argument.
 - Accessibility checks cover representative templates and every animation family in both themes on desktop/mobile, plus search and revealed answers.
 - Browser audits fixed search naming, text/syntax contrast, 200% text resizing and navigation visibility at responsive boundaries.
 - The reproducible performance audit records three Lighthouse mobile lab runs on each of four routes and a separate browser interaction sample.
 
 Detailed measurements, reproduction commands, release configuration and the limits of the lab/accessibility evidence live in [the Phase 5 audit](./PHASE_5_AUDIT.md).
-The actual production domain remains a deployment configuration input; no deployment or field Core Web Vitals result is claimed.
+The original Phase 5 validation used an explicit fixture domain; the final Vercel preview validation is recorded below.
+No production field Core Web Vitals percentile is claimed.
 The remaining implementation phase is all 81 Vietnamese topic translations and all 14 Vietnamese section overviews.
 Phase 5 validation passes 853 unit tests with 94.48% line coverage and 222 E2E tests, with ten device-specific skips.
 The final standards and spec reviews have no unresolved findings.
 
 ## Phase 6 progress
 
-| Batch     | Sections                       | New unique topics | Overviews | Status    |
-| --------- | ------------------------------ | ----------------- | --------- | --------- |
-| 1         | Real-time updates              | 4                 | 1         | Merged    |
-| 2         | Architecture, State management | 9                 | 2         | In review |
-| 3         | Back end APIs, Component APIs  | 9 planned         | 2 planned | Next      |
-| Remaining | The other 9 sections           | 59 planned        | 9 planned | Pending   |
+| Batch | Sections                        | New unique topics | Overviews | Status                  |
+| ----- | ------------------------------- | ----------------- | --------- | ----------------------- |
+| 1     | Real-time updates               | 4                 | 1         | Merged                  |
+| 2     | Architecture, State management  | 9                 | 2         | Merged                  |
+| 3     | Back end APIs, Component APIs   | 9                 | 2         | Merged (stacked branch) |
+| 4     | Networking techniques           | 8                 | 1         | Merged (stacked branch) |
+| 5     | Performance                     | 14                | 1         | In review               |
+| 6     | Images, Accessibility           | 12                | 2         | In review               |
+| 7     | SEO, User experience            | 10                | 2         | In review               |
+| 8     | Security, i18n, Common patterns | 15                | 3         | In review               |
 
-Vietnamese coverage is now 13 of 81 unique topics and 3 of 14 section overviews in the working branch.
+Vietnamese coverage is now 81 of 81 unique topics and 14 of 14 section overviews in the working branch.
+Batches 3 and 4 merged into stacked feature branches rather than `main`, so they land on `main` together with batches 5 to 8.
 Shared topics reuse one translation, including Event sourcing under both State management and Common patterns.
 Case studies remain outside the completion goal.
 
@@ -243,7 +250,6 @@ Code comments and sample strings are translated, while identifiers, APIs and pro
 Reference links keep their English URLs with Vietnamese link text.
 Content tests require every lesson and overview in completed Vietnamese sections and check visual types, related topics, question counts, code-block languages, reference URLs and translated heading hierarchy.
 Flashcard tests build cards from every topic file, including translations.
-The fallback notice E2E test uses a topic that is still untranslated.
 
 Batch 1 validation passed 892 unit tests with 94.48% line coverage and 225 E2E tests, with eleven device-specific skips.
 Linux CI rendered text slightly taller than macOS, so a locally measured 819-pixel page failed the 820-pixel limit in CI.
@@ -270,3 +276,83 @@ All 81 English summaries and all 13 available Vietnamese summaries pass the desk
 The newly compacted English summaries stay below 788 pixels locally, and the translated summaries stay below 795 pixels, preserving the Linux CI headroom.
 Desktop light/dark and 320-pixel mobile screenshots were checked for code, diagrams and both translated overviews.
 The standards review has no findings; the spec review's ISR call-site timing finding was corrected in both languages and rechecked with no unresolved findings.
+
+Batch 3 translates all five Back end APIs lessons, all four Component APIs lessons and their two overviews.
+It preserves the original API contracts, code languages and reference URLs while translating explanations, diagrams, example feedback and interview answers.
+Identifiers, HTTP headers and GraphQL operation syntax remain intact.
+Server-enforced permissions, cursor scope, idempotency and component state ownership retain their explicit boundaries.
+Content tests make both translated sections mandatory, and reading tests verify Vietnamese content, schema language, diagrams, code and deep-dive references.
+Search and flashcards use the translated authorization question and answer; the former component fallback test now expects actual Vietnamese content.
+Desktop summary and 320-pixel reading checks cover all 22 available Vietnamese lessons.
+
+Batch 3 validation passes the production build, type-check, lint and formatting gates.
+All 1,066 unit tests pass with 94.49% line coverage, and all 239 desktop/mobile E2E tests pass with thirteen device-specific skips.
+The nine new Vietnamese summaries measure at most 782 pixels locally, preserving the Linux CI headroom.
+All 32 distinct reference URLs in this batch return HTTP 200.
+Desktop light/dark and 320-pixel mobile screenshots were checked for API diagrams, code and both section overviews.
+Standards and spec reviews report zero actionable findings.
+
+Batch 4 translates all eight Networking lessons and the section overview.
+Retry and race-condition examples reuse the existing localized animations.
+The content distinguishes request cancellation from server rollback, debounce from result guards, per-attempt timeout from overall deadlines, and local persistence from server confirmation.
+HTTP cache headers, retry budgets, generation counters and outbox identifiers retain the original contracts.
+Optimistic updates reuses one translated URL and progress state in both Networking and Performance.
+Content and browser tests require the translated section, and Vietnamese search and flashcards exercise the offline recovery material.
+
+Batch 4 validation passes the production build, type-check, lint and formatting gates.
+All 1,141 unit tests pass with 94.49% line coverage, and all 247 desktop/mobile E2E tests pass with thirteen device-specific skips.
+The eight new Vietnamese summaries measure at most 782 pixels locally.
+All 26 distinct reference URLs in this batch return HTTP 200.
+Desktop light/dark and 320-pixel mobile screenshots were checked for both animations, offline flow, cache code and the overview.
+The search regression now selects the named SSE result for an explicit query instead of assuming its rank in an expanding translated corpus.
+Standards and spec reviews report zero actionable findings.
+
+Batch 5 translates the fourteen new Performance lessons and its diagnostic overview.
+Optimistic updates reuses the existing Networking translation.
+The text preserves distinctions between transferred bytes and execution, resource discovery and priority, cache retention and correctness, and field measurements and lab diagnostics.
+Code, diagram explanations, interview answers and reference labels are translated while technical identifiers and API behavior remain intact.
+The three Performance animation families retain their existing Vietnamese captions and gain localized step and restart coverage.
+Content and reading tests require all Performance translations; search and flashcards exercise the translated Core Web Vitals material.
+
+Batches 6 to 8 translate the remaining 37 lessons and seven overviews: Images, Accessibility, SEO, User experience, Security, i18n and Common patterns.
+Heading hierarchy, Infinite scrolling and Event sourcing keep one shared translation and one progress state.
+Code samples translate visible strings and comments; the i18n samples also show Vietnamese conventions, such as a plural message with only the `other` category and VND having no minor unit.
+Overview text uses the section names shown in the Vietnamese navigation, such as Accessibility and Pattern thường gặp.
+
+With every translation present, the fallback path was removed rather than left untested.
+`getTopicContent` throws when a non-default locale would silently receive English, so the build fails instead of publishing English under a Vietnamese URL.
+The `translationMissing` message, the fallback notice and the `lang="en"` wrappers on the topic page are gone, and search, flashcards and JSON-LD always report the requested locale.
+Content tests now require a translation of every registered lesson and overview for every non-default locale.
+The Vietnamese E2E suite derives its topic lists from the registry, checks all 81 summaries against the desktop budget and the 320-pixel layout, and reads every section with translated examples and overviews.
+
+Summary height was checked with a production build at 1440 by 900 before E2E.
+Translated TL;DR paragraphs wrap more than English, so several were shortened to two lines; two trade-off tables were shortened where cells wrapped.
+All 81 Vietnamese summaries stay at or below 795 pixels locally, preserving the Linux CI headroom.
+All 111 distinct reference URLs in the new translations return HTTP 200.
+
+### Completion verification
+
+All planned implementation is present in the Phase 6 PR branch: 81 English lessons, 81 Vietnamese lessons and 14 section overviews per locale.
+The remaining review and merge status is tracked by PR #17; case studies remain outside scope.
+The final standards and spec reviews have no unresolved findings.
+The overview fallback gap found in review now shares the topic translation guard.
+A missing Vietnamese overview was reproduced as an English heading under a Vietnamese URL; removing the same file now fails the production build with its path.
+
+A Linux CI failure exposed a CSP summary above the 820-pixel budget.
+The compacted summary preserves the detailed explanation and answers, and a system-font browser regression passes after first reproducing the failure.
+The maximum height across all 81 Vietnamese summaries is now 794.375 pixels locally.
+Desktop light/dark and 320-pixel visual checks cover CSP, RTL, locale formatting, IME and the i18n overview in addition to the earlier content groups.
+
+The production build, type-check, lint and formatting gates pass.
+All 1,628 unit tests pass with 94.49% line coverage, and all 266 desktop/mobile E2E tests pass with fourteen device-specific skips.
+A complete HTTP and prerender-manifest audit verifies all 196 public pages and all 196 1200 by 630 Open Graph images, including language, canonical URLs, reciprocal alternatives and authored topic descriptions.
+All 214 distinct reference URLs across the Vietnamese lessons return HTTP 200.
+
+The final performance audit runs three cold Lighthouse navigations on six routes, including Vietnamese lesson and flashcard pages, plus separate interaction sessions for each locale.
+All eighteen runs score 100, with LCP from 904 to 1055 ms, CLS zero and TBT from 6.5 to 14.5 ms.
+The English interaction sample peaks at 56 ms and the Vietnamese sample at 48 ms; these are lab samples rather than field INP measurements.
+The [Phase 5 audit](./PHASE_5_AUDIT.md#phase-6-revalidation) records the final corpus measurements and their limits.
+Vercel preview builds initially failed because `SITE_URL` was configured only for production.
+When it is absent on Vercel, the validated canonical origin now uses `https://` plus `VERCEL_PROJECT_PRODUCTION_URL`; explicit `SITE_URL` still wins and other production platforms still require it.
+A production build with the observed Vercel hostname and no `SITE_URL` passes, and environment tests cover the managed origin, explicit precedence, non-Vercel rejection and invalid managed values.
+No production field percentile is claimed.

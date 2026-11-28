@@ -1,0 +1,132 @@
+---
+description: Giữ nguyên việc nhập văn bản theo cơ chế soạn chữ trong khi điều phối giá trị controlled, validation, tìm kiếm và phím tắt với đầu vào đã chốt.
+visual: code
+related: [keyboard-interactions, debouncing-updates, template-strings, error-handling]
+---
+
+## Tóm tắt
+
+IME soạn chữ trước khi giá trị cuối cùng được chốt.
+Giữ quá trình soạn; hoãn tìm kiếm, validation hay phím tắt gây gián đoạn.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Giữ giá trị input luôn mới trong khi coi việc soạn chữ và phím tắt ứng dụng là các tương tác khác nhau.
+
+```tsx
+const composing = useRef(false);
+const [value, setValue] = useState('');
+
+<input
+  value={value}
+  onChange={(event) => setValue(event.currentTarget.value)}
+  onCompositionStart={() => {
+    composing.current = true;
+  }}
+  onCompositionEnd={() => {
+    composing.current = false;
+  }}
+  onKeyDown={(event) => {
+    if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    if (event.key === 'Enter') commitSearch(value);
+  }}
+/>;
+```
+
+Đoạn này nằm trong một React component đã import useRef và useState.
+Phép kiểm tra keyCode đã deprecated là lớp bảo vệ tương thích IME hẹp cho keydown xác nhận tới sau compositionend khi isComposing đã là false.
+commitSearch chịu trách nhiệm lập lịch request và khôi phục; kiểm thử thứ tự sự kiện soạn chữ và Enter trên trình duyệt và bộ gõ thật được hỗ trợ.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Luồng nhập có nhận biết soạn chữ" steps={[
+  {
+    "title": "Bắt đầu soạn chữ",
+    "note": "Để bộ gõ dựng ứng viên"
+  },
+  {
+    "title": "Đầu vào trung gian thay đổi",
+    "note": "Giữ giá trị hiển thị mà không chuẩn hóa gây gián đoạn"
+  },
+  {
+    "title": "Chốt hoặc hủy soạn chữ",
+    "note": "Quan sát giá trị kết quả và chuỗi sự kiện"
+  },
+  {
+    "title": "Áp hành động sản phẩm",
+    "note": "Điều phối tìm kiếm, validation, phím tắt mà không giành phím của IME"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Giữ giá trị controlled đồng bộ khi đang soạn.
+- Không dùng Enter mù quáng làm phím tắt ứng dụng.
+- Hoãn chuẩn hóa và validation gây gián đoạn.
+- Gộp tìm kiếm quanh giá trị đã chốt.
+- Kiểm thử bộ gõ thật và thứ tự sự kiện của trình duyệt.
+
+## Cân nhắc
+
+| Cách làm               | Ưu điểm             | Hạn chế                 |
+| ---------------------- | ------------------- | ----------------------- |
+| Tìm theo từng lần nhập | Phản hồi nhanh      | Có thể phá soạn chữ     |
+| Làm việc khi đã chốt   | Tôn trọng việc nhập | Thêm state sự kiện      |
+| Hành động gửi          | Ý định rõ ràng      | Thêm thao tác kích hoạt |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Có nên bỏ qua onChange khi đang soạn chữ?">
+
+Không, nếu làm vậy khiến giá trị input controlled bị cũ hoặc ghi đè thứ người dùng đang soạn.
+Giữ giá trị hiển thị đồng bộ và quyết định riêng việc validation hay công việc mạng có nên chạy không.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Enter có thể mang nghĩa khác ngoài gửi không?">
+
+Có: nó có thể xác nhận ứng viên của IME khi đang soạn chữ.
+Kiểm tra trạng thái soạn chữ và thiết kế ranh giới form hay phím tắt để việc chọn ứng viên không vô tình kích hoạt hành động sản phẩm.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Test keypress tự động có đủ không?">
+
+Nó có thể phủ việc xử lý state sự kiện của ứng dụng, nhưng không tái hiện mọi cửa sổ ứng viên của hệ điều hành hay chuỗi sự kiện của trình duyệt.
+Đưa các tác vụ IME thật đại diện, gồm hủy soạn và nhập trên mobile, vào ma trận kiểm thử.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Sự kiện composition mô tả một phiên nhập trong đó nhiều tương tác có thể góp vào chuỗi cuối cùng.
+Đầu vào trung gian có ý nghĩa với bộ gõ, nên thay nó bằng văn bản đã chuẩn hóa hay validate có thể phá ứng viên hiện tại của người dùng.
+Giữ state hiển thị, state soạn chữ và tác động tốn kém của ứng dụng là các trách nhiệm riêng.
+Thứ tự sự kiện của trình duyệt và bộ gõ có thể khác nhau, gồm thời điểm sự kiện input cuối so với compositionend và Enter.
+Tìm kiếm có debounce hoặc theo giá trị đã chốt nên khử trùng request tương đương, giữ giá trị cuối và bỏ kết quả cũ thay vì dựa vào một số lượng sự kiện giả định.
+
+### Trường hợp biên
+
+- Hủy soạn chữ không giống với gửi bản nháp hiện tại.
+- Sự kiện input cuối sau compositionend có thể lập lịch công việc trùng nếu lớp request không gộp lại.
+- Blur, điều hướng và thay giá trị bằng code cần chính sách tường minh cho phần soạn chưa xong.
+
+### Lỗi thường gặp
+
+- Gửi mỗi lần nhấn Enter mà không kiểm tra soạn chữ.
+- Định dạng lại toàn bộ giá trị input ở mỗi lần gõ trung gian.
+- Coi soạn chữ là tính năng riêng của vài ngôn ngữ có thể bỏ qua với phần còn lại của người dùng, dù bộ gõ tiếng Việt cũng thường dùng cơ chế này.
+
+### Tài liệu tham khảo
+
+- [Sự kiện composition trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionstart_event)
+- [isComposing trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing)
+- [keydown với IME trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event#keydown_events_with_ime)
+- [Hành vi input của React](https://react.dev/reference/react-dom/components/input)
+
+</DeepDive>

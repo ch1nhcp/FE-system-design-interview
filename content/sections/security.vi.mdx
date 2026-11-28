@@ -1,0 +1,35 @@
+## Bảo vệ đúng ranh giới
+
+Tách bảo vệ truyền tải, render đáng tin, tính xác thực của request và quyền với tài nguyên.
+Mỗi biện pháp xử lý một ranh giới khác nhau, nên kết nối HTTPS hay preflight CORS thành công không chứng minh một thao tác là an toàn.
+
+| Chủ đề | Ranh giới                                     | Cần kiểm tra                                                    |
+| ------ | --------------------------------------------- | --------------------------------------------------------------- |
+| HTTPS  | Toàn vẹn và bí mật của kết nối                | Chứng chỉ, phụ thuộc an toàn và chặng qua proxy                 |
+| XSS    | Nội dung không đáng tin vào ngữ cảnh thực thi | Nguồn, sink, render an toàn và chính sách HTML phong phú        |
+| CSRF   | Hành động giả mạo dùng credentials sẵn có     | Kiểm tra token trên server, chính sách origin và phạm vi cookie |
+| CORS   | Trình duyệt chia sẻ phản hồi cross-origin     | Origin chính xác, credentials, preflight và cache               |
+| CSP    | Thực thi và tải tài nguyên được phép          | Chính sách thực thi thật, toàn vẹn nonce hoặc hash và báo cáo   |
+
+## Xếp lớp kiểm soát mà không nhầm vai trò
+
+Mọi thao tác đã xác thực vẫn cần phân quyền phía server cho tài nguyên và hành động của nó.
+Dùng render an toàn và sanitize được duy trì ở nơi nội dung phong phú được hỗ trợ có chủ đích; CSP chặt chẽ thêm một lớp chứ không thay thế công việc đó.
+Kiểm tra tính xác thực của request đổi state độc lập với các quy tắc cho phép trình duyệt đọc phản hồi cross-origin.
+
+Thiết lập cookie cần mô hình mối đe dọa có chủ đích theo site và origin.
+HttpOnly hạn chế script truy cập trực tiếp cookie, Secure giới hạn đường truyền của nó, và SameSite thay đổi hành vi gửi giữa các site.
+Không thuộc tính nào một mình triển khai toàn bộ kiểm soát truy cập của ứng dụng.
+
+## Kiểm chứng chính sách đã deploy
+
+| Tình huống                               | Bằng chứng cần xem                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| HTTPS trực tiếp và qua proxy             | Chứng chỉ, redirect đúng và cấu hình chuyển tiếp tin cậy             |
+| Văn bản không đáng tin và HTML phong phú | Không có thực thi ngoài ý muốn qua các đường render được hỗ trợ      |
+| Token mutation thiếu hoặc giả            | Server từ chối thao tác mà không có tác dụng phụ                     |
+| Client cross-origin không được phép      | Chính sách trình duyệt đúng dự định và quyền phía server vẫn áp dụng |
+| Triển khai CSP                           | Luồng dự định hoạt động trong khi thực thi bị cấm bị chặn            |
+
+Kiểm tra header production thật và các trường hợp lỗi đại diện thay vì chỉ dựa vào file cấu hình.
+Giữ các ngoại lệ vận hành tường minh, phạm vi hẹp và được xem xét, kiểm chứng như các đường thông thường.

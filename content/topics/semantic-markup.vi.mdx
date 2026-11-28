@@ -1,0 +1,121 @@
+---
+description: Dùng cấu trúc và control HTML native để công bố ý nghĩa nội dung và kỳ vọng tương tác cho trình duyệt, công nghệ hỗ trợ và crawler.
+visual: code
+related: [heading-hierarchy, wai-aria, keyboard-interactions, title-and-meta]
+---
+
+## Tóm tắt
+
+HTML ngữ nghĩa thể hiện ý nghĩa của nội dung và control.
+Chọn phần tử theo mục đích rồi mới style; ý nghĩa và hành vi native giúp điều hướng.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Link để điều hướng, button để hành động, landmark để tổ chức document.
+
+```html
+<header>
+  <a href="/">Ghi chú ôn tập</a>
+  <nav aria-label="Chính">
+    <a href="/topics">Chủ đề</a>
+  </nav>
+</header>
+<main id="content">
+  <article>
+    <h1>Chiến lược tải ảnh</h1>
+    <p>Chọn cách phân phối theo vai trò của ảnh.</p>
+    <section aria-labelledby="priority-heading">
+      <h2 id="priority-heading">Độ ưu tiên tải</h2>
+      <p>Cho nội dung quan trọng sẵn sàng sớm.</p>
+      <button type="button">Lưu bài học</button>
+    </section>
+  </article>
+</main>
+```
+
+Nút Lưu vẫn cần logic ứng dụng và phản hồi trạng thái; phần tử phù hợp chỉ cung cấp nền tảng tương tác native.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Từ mục đích tới cấu trúc thao tác được" steps={[
+  { title: 'Xác định mục đích', note: 'Điều hướng, hành động, heading, danh sách hay bài viết độc lập' },
+  { title: 'Chọn HTML native', note: 'Dùng phần tử có ý nghĩa và quan hệ hợp lệ' },
+  { title: 'Style mà không đổi ý nghĩa', note: 'Layout hiển thị phải giữ thứ tự đọc hợp lý' },
+  { title: 'Kiểm thử tác vụ thật', note: 'Xem ngữ nghĩa, dùng bàn phím và công nghệ hỗ trợ' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Dùng link để điều hướng, button để hành động.
+- Tổ chức trang bằng landmark hữu ích.
+- Chọn heading theo thứ bậc nội dung.
+- Giữ nhãn và quan hệ có ý nghĩa.
+- Kiểm tra thứ tự đọc chứ không chỉ hình thức.
+
+## Cân nhắc
+
+| Lựa chọn phần tử | Ưu điểm          | Hạn chế            |
+| ---------------- | ---------------- | ------------------ |
+| Control native   | Cơ bản có sẵn    | Tốn công styling   |
+| HTML có ý nghĩa  | Cấu trúc hữu ích | Cần cân nhắc       |
+| Wrapper chung    | Layout linh hoạt | Không thêm ý nghĩa |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Thay mọi div bằng section có cải thiện trang?">
+
+Không: section nên nhóm một phần theo chủ đề có ý nghĩa của document, thường được xác định bởi một heading.
+Container layout chung vẫn phù hợp khi không có ý nghĩa nội dung nào khác để công bố.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="HTML ngữ nghĩa có bảo đảm xếp hạng tốt hơn?">
+
+Nó cung cấp cấu trúc hữu ích và hỗ trợ diễn giải vững chắc, nhưng lựa chọn thẻ một mình không xác lập độ liên quan, chất lượng hay kết quả xếp hạng.
+Làm nội dung công khai truy cập và phát hiện được, rồi đánh giá hành vi tìm kiếm cùng các tín hiệu khác trong ngữ cảnh.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao không gắn role button cho mọi card bấm được?">
+
+Role không tạo xử lý bàn phím và không làm rõ một card chứa nhiều hành động.
+Dùng link thật cho đích chính và control native riêng cho các hành động khác, với cách lồng hợp lệ và tên truy cập rõ ràng.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trình duyệt diễn giải HTML thành cấu trúc document, hành vi tương tác native và accessibility tree.
+Ý nghĩa đó tồn tại tốt hơn quy ước hình ảnh khi thiếu stylesheet hoặc khi dùng phương thức nhập khác.
+CSS có thể đổi hình thức mà không đổi mục đích của phần tử, nên DOM cần giữ thứ tự đọc và focus mạch lạc ở mọi breakpoint.
+
+### Chi tiết thiết kế
+
+Giữ một landmark main cho nội dung chính và đặt tên phân biệt cho nhiều vùng navigation khi mục đích của chúng khác nhau.
+Dùng danh sách cho tập hợp có ý nghĩa và bảng cho quan hệ dạng bảng, thay vì chọn chúng chỉ để có layout.
+Cấp heading mô tả nội dung lồng nhau, không phải cỡ chữ tiện tay.
+
+### Trường hợp biên
+
+- Lồng button trong link tạo cấu trúc tương tác mâu thuẫn.
+- Hành động chỉ có icon cần tên truyền đạt mục đích thật của nó.
+- Layout được sắp xếp lại bằng CSS có thể tách nhãn hoặc lời giải thích khỏi control mà nó mô tả.
+
+### Lỗi thường gặp
+
+- Chọn thẻ a không có href khi hành động cần button.
+- Tự dựng lại control native mà thiếu hợp đồng bàn phím của nó.
+- Cho rằng thẻ ngữ nghĩa thay thế được văn bản có ý nghĩa hoặc việc kiểm chứng luồng người dùng.
+
+### Tài liệu tham khảo
+
+- [MDN: ngữ nghĩa](https://developer.mozilla.org/en-US/docs/Glossary/Semantics)
+- [Hướng dẫn cấu trúc trang của WAI](https://www.w3.org/WAI/tutorials/page-structure/)
+- [WAI APG: đọc trước tiên](https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/)
+
+</DeepDive>

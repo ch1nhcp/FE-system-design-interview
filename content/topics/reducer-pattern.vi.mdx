@@ -1,0 +1,124 @@
+---
+description: Tập trung các chuyển trạng thái liên quan vào một reducer thuần, giữ xử lý sự kiện, effect bất đồng bộ và lưu trữ ở ngoài hàm chuyển trạng thái đó.
+visual: code
+related: [flux-architecture, normalized-state, undo-redo, event-sourcing]
+---
+
+## Tóm tắt
+
+Reducer tính state tiếp theo từ state hiện tại và một action.
+Giữ chuyển trạng thái thuần, effect ở ngoài; mẫu này không cần store toàn cục.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Một reducer nhỏ gom các chuyển trạng thái chỉnh sửa liên quan mà không làm việc mạng.
+
+```ts
+type State = { title: string; saved: boolean };
+type Action = { type: 'titleChanged'; title: string } | { type: 'saveConfirmed' };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'titleChanged':
+      return { title: action.title, saved: false };
+    case 'saveConfirmed':
+      return { ...state, saved: true };
+  }
+}
+```
+
+Handler của action thực hiện lưu và chỉ dispatch saveConfirmed sau khi server xác nhận phù hợp.
+Các lần lưu đồng thời cần định danh thao tác hoặc phiên bản để xác nhận cũ không đánh dấu bản nháp mới hơn là đã lưu.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Một ranh giới chuyển trạng thái" steps={[
+  {
+    "title": "Nhận action có ý nghĩa",
+    "note": "Mô tả điều đã xảy ra với đủ ngữ cảnh nghiệp vụ"
+  },
+  {
+    "title": "Đọc state hiện tại",
+    "note": "Dùng state được cung cấp cho lần chuyển này"
+  },
+  {
+    "title": "Tính state tiếp theo",
+    "note": "Giữ tính thuần và lịch sử bất biến"
+  },
+  {
+    "title": "Chạy effect ngoài reducer",
+    "note": "Đưa kết quả về sau trở lại bằng action tường minh"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Gom các chuyển trạng thái liên quan sau một reducer.
+- Mô tả action có ý nghĩa, không phải setter tùy ý.
+- Giữ gọi mạng và timer ngoài chuyển trạng thái.
+- Giữ state trước đó bằng cập nhật bất biến.
+- Dùng operation id cho kết quả bất đồng bộ đồng thời.
+
+## Cân nhắc
+
+| Cách làm     | Ưu điểm            | Hạn chế        |
+| ------------ | ------------------ | -------------- |
+| State cục bộ | API nhỏ gọn        | Logic rải rác  |
+| Reducer      | Chuyển đổi rõ ràng | Từ vựng action |
+| Store chung  | Chia sẻ giữa view  | Gắn kết rộng   |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Khi nào reducer cải thiện state cục bộ?">
+
+Khi nhiều sự kiện cập nhật các trường liên quan và quy tắc chuyển trạng thái khó giữ nhất quán giữa các handler.
+Vài giá trị độc lập có thể vẫn rõ ràng hơn ở dạng state cục bộ đơn giản.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao reducer phải thuần?">
+
+Chạy lại nhiều lần phải cho cùng kết quả mà không nhân đôi request, timer hay lần ghi ra ngoài.
+Tính thuần giúp chuyển trạng thái dễ kiểm thử, phát lại và suy luận khi hành vi render có thể gọi code nhiều hơn một lần.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Reducer có giống event sourcing không?">
+
+Không: reducer mô tả một hàm chuyển trạng thái, còn event sourcing biến lịch sử sự kiện bền vững thành nguồn sự thật.
+Ứng dụng có thể dùng reducer mà không lưu action hay không thể dựng lại state có thẩm quyền của server.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Reducer tập trung các quy tắc nối một state đã biết và một action có ý nghĩa với state mới.
+Bên gọi sở hữu dispatch và effect, cho phép render và kết quả bất đồng bộ tách khỏi các chuyển trạng thái tất định.
+Đặt tên action quanh sự kiện sản phẩm và kèm định danh cần để từ chối kết quả cũ.
+Cập nhật bất biến giữ giá trị trước đó để so sánh và lưu lịch sử; chỉ sao chép nông không bảo vệ object lồng nhau bị mutate về sau.
+Giữ state ở chủ sở hữu hẹp nhất cần nó thay vì biến mọi reducer thành store toàn cục.
+
+### Trường hợp biên
+
+- Xác nhận bất đồng bộ có thể tới sau khi người dùng sửa tiếp và cần xử lý theo phiên bản.
+- Id ngẫu nhiên và timestamp nên được tạo ở ranh giới sự kiện phù hợp và truyền vào như dữ liệu khi cần tính tất định.
+- Action được lưu trữ cần quy tắc schema và migration ngoài bản thân reducer.
+
+### Lỗi thường gặp
+
+- Bắt đầu fetch hoặc mutate bộ nhớ trình duyệt bên trong chuyển trạng thái.
+- Mutate state lồng nhau sau khi trả về bản sao nông.
+- Thêm framework action toàn cục cho các giá trị cục bộ không liên quan.
+
+### Tài liệu tham khảo
+
+- [Reducer trong React](https://react.dev/learn/extracting-state-logic-into-a-reducer)
+- [useReducer trong React](https://react.dev/reference/react/useReducer)
+- [Khái niệm nền tảng về reducer của Redux](https://redux.js.org/usage/structuring-reducers/prerequisite-concepts)
+
+</DeepDive>

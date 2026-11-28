@@ -1,0 +1,123 @@
+---
+description: Mô hình hóa cách hiển thị loading, thành công, rỗng, lỗi và offline mà không mất dữ liệu hiện có hay nhầm gợi ý kết nối với kết quả request.
+visual: diagram
+related: [error-handling, offline-usage, optimistic-updates, focus-management]
+---
+
+## Tóm tắt
+
+Mô hình hóa điều người dùng thấy và làm được ở mỗi trạng thái request.
+Tách tải lần đầu khỏi làm mới; giữ dữ liệu hữu ích khi cập nhật lỗi.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Request collection có thể khôi phục" steps={[
+  { title: 'Request đầu tiên', note: 'Hiện tiến trình mà không khẳng định kết quả rỗng' },
+  { title: 'Xác định kết quả', note: 'Phân biệt không có kết quả, dữ liệu hữu ích và lỗi' },
+  { title: 'Làm mới dữ liệu hiện có', note: 'Giữ nội dung dùng được hiển thị khi công việc tiếp diễn' },
+  { title: 'Giải thích kết quả', note: 'Cho biết độ mới, cách khôi phục và thay đổi trạng thái liên quan' },
+]} highlight={2} />
+</VisualTab>
+<VisualTab kind="code">
+
+Một view model nhỏ phân biệt lần tải đầu với hoạt động nền.
+
+```ts
+type Lesson = { id: string; title: string };
+type LessonsView =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; items: Lesson[]; refreshing: boolean; refreshError?: string };
+
+function collectionMessage(view: LessonsView): string {
+  if (view.kind === 'loading') return 'Đang tải bài học...';
+  if (view.kind === 'error') return view.message;
+  if (view.refreshError) return 'Không làm mới được. Đang hiện kết quả trước đó.';
+  if (view.refreshing) return 'Đang làm mới bài học...';
+  return view.items.length === 0 ? 'Không có bài học khớp bộ lọc này.' : `${view.items.length} bài học`;
+}
+```
+
+Giữ vùng status được mount trước khi đổi nội dung của nó; render collection và hành động khôi phục riêng.
+
+```html
+<p role="status" aria-atomic="true"></p>
+```
+
+Trạng thái ready của model nghĩa là đã nhận phản hồi; danh sách items vẫn có thể rỗng.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Phân biệt loading với kết quả rỗng đã xác nhận.
+- Giữ dữ liệu hữu ích hiển thị khi chạy việc nền.
+- Làm rõ hành động hữu ích tiếp theo ở mỗi trạng thái.
+- Thông báo thay đổi liên quan mà không di chuyển focus.
+- Coi kết nối là gợi ý, không phải bằng chứng tới được.
+
+## Cân nhắc
+
+| Cách hiển thị  | Ưu điểm          | Hạn chế              |
+| -------------- | ---------------- | -------------------- |
+| Skeleton       | Xem trước layout | Có thể gây hiểu nhầm |
+| Status tại chỗ | Giữ ngữ cảnh     | Cần rõ ràng          |
+| UI chặn        | Ranh giới rõ     | Ngắt tác vụ          |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Mảng rỗng có đủ để quyết định trạng thái rỗng?">
+
+Chỉ khi request liên quan đã hoàn tất thành công cho truy vấn hiện tại.
+Trước đó, cùng mảng rỗng có thể nghĩa là chưa tải gì, hoặc request trước đã lỗi.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Làm mới có nên xóa màn hình hiện tại không?">
+
+Thường nên giữ nội dung vẫn hữu ích và chỉ báo hoạt động làm mới hoặc kết quả cũ riêng.
+Một số tác vụ cần dữ liệu mới có thẩm quyền trước khi hành động, nên hãy quyết định hành động nào vẫn an toàn thay vì đồng nhất dữ liệu hiển thị với sự thật hiện tại.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="navigator.onLine có quyết định request sẽ thành công?">
+
+Không: thiết bị có thể báo có kết nối mạng trong khi dịch vụ không tới được, và heuristic kết nối của trình duyệt khác nhau.
+Quan sát kết quả request thật và dùng gợi ý kết nối để giải thích tình huống mà không vô hiệu hóa tùy tiện các hành động hữu ích.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Mô hình hóa vòng đời của một tài nguyên và truy vấn cụ thể, kể cả việc đã có kết quả dùng được hay chưa.
+Đang tải, độ mới, kết nối và trạng thái mutation là các sự kiện khác nhau; gộp tất cả vào một cờ loading tạo ra màn hình mâu thuẫn.
+Chọn thông báo hiển thị, hành động khả dụng và chính sách giữ dữ liệu từ các sự kiện đó cùng nhau.
+
+### Chi tiết thiết kế
+
+Trạng thái rỗng nên giải thích nguyên nhân: chưa có bản ghi, không khớp bộ lọc và thiếu quyền gợi ý các bước tiếp theo khác nhau.
+Thông báo thành công nên mô tả điều thực sự đã hoàn tất, nhất là khi một lần ghi vẫn đang chờ trên server.
+Giữ phản hồi trực tiếp ngắn gọn và tránh thông báo lặp lại trạng thái polling nền không đổi.
+
+### Trường hợp biên
+
+- Phản hồi muộn cho bộ lọc cũ không được thay kết quả của truy vấn hiện tại.
+- Kết quả đã cache có thể đang hiển thị trong khi làm mới lỗi, cần cả dữ liệu lẫn cảnh báo.
+- Lần ghi optimistic đang chờ không nên được gắn nhãn đã lưu bền vững trước khi xác nhận.
+
+### Lỗi thường gặp
+
+- Nháy thông báo trạng thái rỗng trước khi request đầu tiên xong.
+- Thay toàn bộ màn hình bằng spinner ở mỗi lần làm mới.
+- Cho rằng chỉ báo mạng chứng minh backend của ứng dụng đang hoạt động.
+
+### Tài liệu tham khảo
+
+- [Thông báo trạng thái trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
+- [navigator.onLine trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine)
+- [Hướng dẫn cấu trúc state của React](https://react.dev/learn/choosing-the-state-structure)
+
+</DeepDive>

@@ -1,0 +1,105 @@
+---
+description: Gom đọc layout và ghi DOM để tránh buộc trình duyệt đồng bộ layout lặp đi lặp lại.
+visual: code
+related: [reflows-and-repaints, debouncing-and-throttling, list-virtualization]
+---
+
+## Tóm tắt
+
+DOM batching gom lượt đọc và ghi liên quan thay vì luân phiên chúng liên tục.
+Đo hình học trước, áp dụng thay đổi cùng nhau rồi xác nhận công việc render giảm trong trace.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Đọc hình học dùng chung một lần trước khi đổi style.
+
+```ts
+function alignCards(container: HTMLElement, cards: readonly HTMLElement[]) {
+  const width = container.clientWidth; // một lần đọc hình học
+  for (const card of cards) {
+    card.style.boxSizing = 'border-box';
+    card.style.width = `${width}px`;
+  }
+}
+```
+
+Tránh đọc lại `container.clientWidth` sau mỗi lần ghi card nếu lượt đọc phụ thuộc layout đã bị invalidated.
+Với event tần suất cao, gom lời gọi lặp và hủy việc frame đang chờ khi bên sở hữu kết thúc.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Đọc rồi ghi" steps={[
+  { title: 'Gom cập nhật', note: 'Giữ state tương tác hữu ích mới nhất' },
+  { title: 'Đo hình học', note: 'Đọc thông tin cần trước các mutation liên quan' },
+  { title: 'Áp dụng ghi', note: 'Cập nhật style hoặc node, không xen kẽ đo đạc' },
+  { title: 'Trình duyệt render', note: 'Kiểm tra việc style, layout và paint thực tế' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Tách đo hình học khỏi mutation liên quan.
+- Tránh chu kỳ ghi rồi đọc buộc layout lặp.
+- Gom cập nhật thị giác dư trong mỗi frame.
+- Giới hạn thời gian batch; Fragment không bảo đảm nhanh.
+
+## Cân nhắc
+
+| Cách           | Ưu điểm          | Hạn chế             |
+| -------------- | ---------------- | ------------------- |
+| Đọc rồi ghi    | Ít forced layout | Cần phối hợp        |
+| Gom theo frame | Bỏ việc trùng    | Cập nhật trì hoãn   |
+| Dựng tách DOM  | Lắp ghép rõ      | Không bảo đảm nhanh |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao xen kẽ ghi và đọc có thể chậm?">
+
+Sửa style có thể vô hiệu layout; query hình học sau đó có thể buộc trình duyệt tính layout đồng bộ.
+Lặp mẫu này trong vòng lặp có thể ép nhiều lần layout trước cơ hội render bình thường của trình duyệt.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="requestAnimationFrame có ngăn forced layout không?">
+
+Không: callback vẫn ép công việc đồng bộ nếu trộn ghi làm cũ layout với đọc hình học phụ thuộc nó.
+Lập lịch frame giúp phối hợp cập nhật, nhưng thao tác trong callback vẫn cần thứ tự đọc và ghi hợp lý.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Một lần cập nhật DOM lớn luôn tốt hơn sao?">
+
+Không: batch khổng lồ vẫn có thể tạo long task trên main thread và trì hoãn phản hồi tương tác.
+Giảm tổng công việc, virtualize khi phù hợp hoặc chia việc không quan trọng mà vẫn giữ state hiển thị người dùng cần.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trình duyệt có thể trì hoãn style và layout tới khi cần, nhưng đọc hình học đồng bộ có thể yêu cầu kết quả mới ngay.
+Batching cho nhiều mutation được xử lý cùng thay vì ép đồng bộ lặp.
+Batch cập nhật state React và lập lịch đọc, ghi DOM là tối ưu ở các lớp khác nhau, không phải bảo đảm thay thế nhau.
+
+### Trường hợp biên
+
+- Thư viện khác có thể vô hiệu layout giữa giai đoạn đo và ghi.
+- Callback ResizeObserver liên tục đổi hình học đang quan sát có thể tạo vòng lặp phản hồi.
+- Dựng tách DOM vẫn tốn style, layout và paint khi nội dung được hiển thị.
+
+### Lỗi thường gặp
+
+- Tuyên bố mỗi lần chèn DOM đều gây layout ngay.
+- Thêm callback frame nhưng không bỏ layout thrashing bên trong.
+- Chỉ đo thời gian JavaScript, bỏ qua công việc trình duyệt tiếp sau.
+
+### Tài liệu tham khảo
+
+- [Tránh layout thrashing trên web.dev](https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing)
+- [Ghi chú hiệu năng DocumentFragment trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/DocumentFragment#performance)
+- [requestAnimationFrame trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)
+
+</DeepDive>

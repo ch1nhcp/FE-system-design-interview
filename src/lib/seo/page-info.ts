@@ -22,7 +22,7 @@ export const getPageInfo = cache(async (locale: Locale, id: string): Promise<Pag
       path: `/topics/${topic}`,
       title: t.markup(topic, topicLabelMarkup),
       description: content.page.data.description,
-      language: content.isFallback ? 'en' : locale,
+      language: locale,
     };
   }
   if (id.startsWith('section-')) {

@@ -1,0 +1,117 @@
+---
+description: Giới hạn tài nguyên thực thi và nhúng bằng Content Security Policy, đồng thời lên kế hoạch cho tính toàn vẹn của nonce, tương thích khi deploy và báo cáo vi phạm.
+visual: code
+related: [xss, https, cors, server-side-rendering]
+---
+
+## Tóm tắt
+
+CSP giới hạn script và tài nguyên của document.
+Đây là lớp phòng thủ thêm; vẫn cần render an toàn.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Chính sách phản hồi minh họa này chỉ cho phép script mang nonce mới, riêng cho từng phản hồi.
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'nonce-RANDOM_PER_RESPONSE'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+```
+
+```html
+<script nonce="RANDOM_PER_RESPONSE" src="/app.js"></script>
+```
+
+Sinh nonce khó đoán trên server cho mỗi phản hồi và dùng cùng giá trị trong chính sách và các thẻ script dự định.
+Placeholder không phải nonce production; đánh giá style, kết nối, ảnh và script do framework sinh trước khi thực thi ví dụ này.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Triển khai chính sách chặt chẽ" steps={[
+  {
+    "title": "Liệt kê nhu cầu tài nguyên",
+    "note": "Gồm script của framework, API và nội dung nhúng"
+  },
+  {
+    "title": "Định nghĩa quy tắc tin cậy hẹp",
+    "note": "Xử lý nonce hoặc hash đáng tin cho script dự định"
+  },
+  {
+    "title": "Quan sát vi phạm",
+    "note": "Kiểm thử đầu ra report-only và luồng ứng dụng thật"
+  },
+  {
+    "title": "Thực thi và duy trì",
+    "note": "Theo dõi thay đổi mà không nới lỏng chính sách tùy tiện"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- CSP bổ sung phòng thủ; kiểm thử luồng thật.
+- Dùng nonce mới khó đoán hoặc hash đã kiểm chứng.
+- Giữ HTML cache khớp chính sách.
+- Báo cáo không được lộ dữ liệu nhạy cảm.
+
+## Cân nhắc
+
+| Cách        | Ưu điểm        | Hạn chế            |
+| ----------- | -------------- | ------------------ |
+| Nonce       | Script động    | Nonce mỗi phản hồi |
+| Hash        | Inline cố định | Khớp chính xác     |
+| Report-only | Thử rollout    | Không chặn         |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Chế độ report-only có chặn script bị chèn?">
+
+Không: nó báo cáo vi phạm chính sách mà không thực thi chính sách chặn.
+Dùng nó để thu thập bằng chứng khi triển khai, rồi kiểm tra header thực thi thật và thử cả hành vi dự định lẫn bị cấm.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Tái dùng nonce tĩnh đã cache có an toàn không?">
+
+Nonce phải luôn khó đoán cho mỗi phản hồi và chỉ khớp với script dự định.
+Tái dùng giá trị đã công bố hoặc tự động gắn nó vào mọi markup có thể phá ranh giới dự định; hãy chọn thiết kế nonce hoặc hash tương thích với cache.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="CSP có thay thế phòng chống XSS không?">
+
+Không: giữ xử lý đầu ra an toàn và sanitize ở nơi HTML được hỗ trợ có chủ đích.
+Chính sách có thể hạn chế một số đường thực thi nhưng không nên biện minh cho render không an toàn hay cho phép unsafe-inline rộng rãi.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trình duyệt áp các directive CSP từ header phản hồi lên document được bảo vệ và các hành động tài nguyên liên quan của nó.
+Các directive khác nhau điều khiển việc thực thi script, kết nối, nhúng và ngữ cảnh khác, nên một danh sách host không phải thiết kế chính sách hoàn chỉnh.
+Chính sách script chặt chẽ cần cơ chế chính xác để tin script dự định, gồm cả bootstrap của framework và hành vi lazy load.
+Chính sách dựa trên hash gắn với nội dung chính xác, còn chính sách nonce cần sinh lúc phản hồi và truyền đúng qua quá trình phân phối HTML.
+Dùng header phản hồi cho chính sách đầy đủ; chính sách qua thẻ meta có giới hạn, gồm không hỗ trợ frame-ancestors và report-only.
+
+### Trường hợp biên
+
+- Nhiều chính sách được thực thi kết hợp theo hướng chặt hơn thay vì để một header dễ dãi ghi đè header khác.
+- Chính sách có thể làm hỏng analytics, worker hoặc dynamic import mà bài kiểm tra nông trên trang chủ không bao giờ chạy tới.
+- Báo cáo vi phạm có thể chứa URL hoặc thông tin nội dung cần được xử lý phù hợp.
+
+### Lỗi thường gặp
+
+- Dùng nonce mẫu nguyên văn trong production.
+- Tự động chấp thuận mọi thẻ script, kể cả markup không đáng tin.
+- Coi một lần deploy report-only là phòng thủ đã được thực thi.
+
+### Tài liệu tham khảo
+
+- [Hướng dẫn CSP của OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html)
+- [Hướng dẫn CSP trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP)
+- [Header CSP trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy)
+
+</DeepDive>

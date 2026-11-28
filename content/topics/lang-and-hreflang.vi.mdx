@@ -1,0 +1,123 @@
+---
+description: Khai báo ngôn ngữ thực sự được phân phối trong HTML và liên kết các URL bản địa hóa thật, không nhầm ngôn ngữ nội dung với việc có bản dịch.
+visual: code
+related: [right-to-left, title-and-meta, sitemap, locale-formatting]
+---
+
+## Tóm tắt
+
+lang mô tả nội dung đang được đọc; hreflang xác định URL ngôn ngữ thay thế.
+Dùng bản dịch thật và link đối ứng nhất quán, gồm cả trang hiện tại.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Trang tiếng Việt đã dịch khai báo ngôn ngữ của nó và công bố bản tiếng Anh tương ứng thật.
+
+```html
+<html lang="vi">
+  <head>
+    <link rel="alternate" hreflang="vi" href="https://study.example/vi/lesson" />
+    <link rel="alternate" hreflang="en" href="https://study.example/lesson" />
+  </head>
+  <body>
+    <p>Bài học về thiết kế hệ thống giao diện.</p>
+    <p lang="en">A short quotation in English.</p>
+  </body>
+</html>
+```
+
+Trang tiếng Anh cũng công bố đúng tập thay thế tương ứng.
+Không công bố nội dung dự phòng chưa dịch như bản dịch tiếng Việt của nội dung chính.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Ngôn ngữ và danh tính thay thế" steps={[
+  {
+    "title": "Xác định ngôn ngữ được phân phối",
+    "note": "Mô tả nội dung thật thay vì nhãn điều hướng đã chọn"
+  },
+  {
+    "title": "Khai báo ngôn ngữ document và đoạn văn",
+    "note": "Dùng language tag hợp lệ và ghi đè cục bộ khi cần"
+  },
+  {
+    "title": "Liên kết URL thay thế thật",
+    "note": "Giữ tập thay thế đối ứng, có cả chính nó, nhất quán"
+  },
+  {
+    "title": "Kiểm tra nội dung và phát hiện",
+    "note": "Xem tải trực tiếp, metadata và hành vi dự phòng"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Khai báo ngôn ngữ document trên thẻ html.
+- Ghi đè ngôn ngữ cho đoạn ngoại ngữ có ý nghĩa.
+- Dùng language tag BCP 47 hợp lệ.
+- Liên kết đối ứng các trang thay thế thật.
+- Giữ ngôn ngữ của nội dung dự phòng trung thực.
+
+## Cân nhắc
+
+| Cách làm          | Ưu điểm                | Hạn chế                  |
+| ----------------- | ---------------------- | ------------------------ |
+| Thuộc tính lang   | Ngữ nghĩa khi đọc      | Không phải link bản dịch |
+| Link hreflang     | Phát hiện bản thay thế | Cần biến thể thật        |
+| Route theo locale | Đích đến ổn định       | Chính sách xuất bản      |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="lang có đặt hướng văn bản không?">
+
+Không: ngôn ngữ và hướng là hai thuộc tính khác nhau.
+Dùng dir cho hướng gốc và lang cho ngôn ngữ, kể cả khi một ngôn ngữ thường dùng một hướng chữ nhất định.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có nên công bố mọi route locale là bản dịch thay thế?">
+
+Chỉ khi chúng phân phối nội dung bản địa hóa tương ứng.
+Route có điều hướng đã dịch nhưng bài viết chính bằng tiếng Anh cần markup ngôn ngữ trung thực và chính sách công bố bản thay thế có chủ đích.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="x-default có nghĩa là gì?">
+
+Nó có thể xác định đích mặc định hoặc trang chọn ngôn ngữ cho người dùng không khớp biến thể ngôn ngữ nào được liệt kê.
+Nó không thay thế language tag hợp lệ và không tự dịch trang đích.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Khai báo ngôn ngữ của HTML giúp phát âm khi đọc, xử lý nhạy với ngôn ngữ và các hành vi khác của user agent.
+Một trang có thể chứa nhiều ngôn ngữ, nên khai báo lồng nhau xác định các đoạn có ý nghĩa khác với mặc định của document.
+Chú thích thay thế cho tìm kiếm liên kết URL của các phiên bản bản địa hóa; chúng không đổi ngôn ngữ của document được tham chiếu.
+Giữ danh tính canonical, chú thích thay thế và việc công bố sitemap khớp nhau thay vì sinh mỗi thứ từ một danh mục locale khác.
+Chỉ dùng subtag vùng khi nó đại diện cho biến thể theo vùng dự định; ngôn ngữ không thay được cho quốc gia.
+
+### Trường hợp biên
+
+- Giao diện tiếng Việt có thể hiển thị bài viết dự phòng tiếng Anh cần lớp bọc lang=en cục bộ.
+- Bản dịch bị thiếu không nên redirect mọi deep link về trang chủ của một ngôn ngữ không liên quan.
+- Bản thay thế trỏ tới redirect hoặc trang chưa xuất bản có thể phá quan hệ biến thể dự định.
+
+### Lỗi thường gặp
+
+- Dùng mã quốc gia một mình làm language tag.
+- Cho rằng hreflang đổi cách phát âm hay hướng của document.
+- Công bố link thay thế cho nội dung không tồn tại bằng ngôn ngữ đó.
+
+### Tài liệu tham khảo
+
+- [Khai báo ngôn ngữ theo W3C](https://www.w3.org/International/questions/qa-html-language-declarations)
+- [Language tag theo W3C](https://www.w3.org/International/articles/language-tags/)
+- [Phiên bản bản địa hóa theo Google](https://developers.google.com/search/docs/specialty/international/localized-versions)
+
+</DeepDive>

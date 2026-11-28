@@ -1,0 +1,110 @@
+---
+description: Giúp mọi tác vụ thao tác được qua control native dễ đoán và các mẫu bàn phím đã được mô tả cho widget phức hợp.
+visual: code
+related: [event-handlers, focus-management, wai-aria, visual-accessibility]
+---
+
+## Tóm tắt
+
+Người dùng bàn phím cần control dễ đoán và focus nhìn thấy được.
+Dùng phần tử native; widget tự xây phải đủ hợp đồng bàn phím.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Control native cung cấp hành vi kích hoạt được mong đợi mà không cần lặp lại trong key handler.
+
+```html
+<form action="/search" method="get">
+  <label for="topic-query">Tìm chủ đề</label>
+  <input id="topic-query" name="q" type="search" />
+  <button type="submit">Tìm</button>
+</form>
+
+<a href="/topics/keyboard-interactions">Đọc hướng dẫn bàn phím</a>
+
+<details>
+  <summary>Mẹo tìm kiếm nâng cao</summary>
+  <p>Kết hợp tên kỹ thuật với vấn đề bạn muốn giải quyết.</p>
+</details>
+```
+
+Hành động thuộc về button; điều hướng thuộc về link có đích đến thật.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Luồng tác vụ bằng bàn phím" steps={[
+  { title: 'Tới được tác vụ', note: 'Thứ tự tab hợp lý và bỏ qua điều hướng lặp lại' },
+  { title: 'Nhận ra focus hiện tại', note: 'Chỉ báo luôn hiển thị, không bị che' },
+  { title: 'Thao tác control', note: 'Dùng phím native hoặc mẫu widget đã mô tả' },
+  { title: 'Rời đi dễ đoán', note: 'Tránh bẫy focus; modal cần đường đóng' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Giữ ngữ nghĩa native của button, link và form.
+- Giữ thứ tự DOM khớp thứ tự tác vụ nhìn thấy.
+- Tab giữa các widget, phím theo mẫu bên trong widget.
+- Tránh tabindex dương và bẫy bàn phím.
+- Giới hạn phạm vi phím tắt và giữ hành vi nhập chữ.
+
+## Cân nhắc
+
+| Cách làm        | Ưu điểm              | Hạn chế                 |
+| --------------- | -------------------- | ----------------------- |
+| Control native  | Hành vi sẵn có       | Giới hạn styling        |
+| Widget phức hợp | Điều hướng hiệu quả  | Hợp đồng phím đầy đủ    |
+| Phím tắt        | Tác vụ lặp nhanh hơn | Xung đột, khó phát hiện |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao không biến div thành button?">
+
+Chỉ thêm role không mang lại khả năng nhận focus, kích hoạt bằng bàn phím, hành vi disabled hay ngữ nghĩa form.
+Button native cho hợp đồng khởi đầu tốt hơn và tránh phải tự xây lại đúng các hành vi đó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Tab có nên đi qua mọi mục trong tab list không?">
+
+Mẫu phức hợp thường chỉ có một điểm dừng tab và dùng phím mũi tên để di chuyển trong nhóm.
+Theo mẫu phù hợp cho focus, lựa chọn và kích hoạt thay vì áp một quy tắc cho mọi loại widget.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Phím tắt nên hoạt động thế nào trong input?">
+
+Tránh chặn việc gõ bình thường, quá trình soạn chữ hoặc lệnh quen thuộc của trình duyệt và công nghệ hỗ trợ.
+Giới hạn phím tắt trong ngữ cảnh phù hợp và cho phép tắt, đổi phím hoặc dùng phím bổ trợ khi phím tắt một ký tự đòi hỏi.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Điều hướng focus tuần tự đi theo các phần tử nhận focus theo thứ tự dự định của document, trừ khi logic tùy biến đổi hợp đồng đó.
+Control native cung cấp kích hoạt bằng bàn phím, còn widget phức hợp cần di chuyển focus và điều phối state có chủ đích.
+Kiểm thử trọn một tác vụ chỉ bằng bàn phím, gồm lỗi validation, dialog và nội dung cập nhật.
+
+### Trường hợp biên
+
+- Layout được sắp xếp lại bằng CSS có thể khiến thứ tự tab theo DOM không đổi trở nên khó hiểu.
+- Mẫu roving focus và active-descendant có hợp đồng triển khai khác nhau.
+- Handler Enter hoặc Space tự viết trên button native có thể kích hoạt hành động hai lần.
+
+### Lỗi thường gặp
+
+- Thêm role và tabindex nhưng bỏ hành vi bàn phím tương ứng.
+- Ép thứ tự tab tùy biến bằng giá trị tabindex dương.
+- Coi vòng lặp focus của modal là chấp nhận được khi không có Escape hay cách đóng dùng được khác.
+
+### Tài liệu tham khảo
+
+- [Hướng dẫn giao diện bàn phím của WAI APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)
+- [Button HTML trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button)
+- [Phím tắt ký tự trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html)
+
+</DeepDive>

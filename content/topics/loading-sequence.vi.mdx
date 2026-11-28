@@ -1,0 +1,106 @@
+---
+description: Rút ngắn chuỗi phụ thuộc tới nội dung hữu ích bằng phát hiện tài nguyên quan trọng sớm và chạy việc độc lập chồng lấp.
+visual: animation
+related: [preloading-and-prefetching, above-the-fold, code-splitting, core-web-vitals]
+---
+
+## Tóm tắt
+
+Thứ tự tải quyết định việc nào chặn nội dung và việc nào có thể chạy đồng thời.
+Rút ngắn chuỗi phụ thuộc quan trọng trước khi tối ưu riêng một request tùy ý.
+
+<VisualPanel tabs={['animation', 'code']}>
+<VisualTab kind="animation">
+<LoadingAnimation />
+</VisualTab>
+<VisualTab kind="code">
+
+Khi đã biết cả hai URL endpoint, bắt đầu các lượt đọc độc lập cùng nhau.
+
+```ts
+async function fetchJson(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`Đọc thất bại: ${response.status}`);
+  return response.json();
+}
+
+async function loadProductPage(id: string, signal: AbortSignal) {
+  const productId = encodeURIComponent(id);
+  const [product, reviews] = await Promise.all([
+    fetchJson(`/api/products/${productId}`, signal),
+    fetchJson(`/api/products/${productId}/reviews`, signal),
+  ]);
+  return { product, reviews };
+}
+```
+
+Nếu review là tùy chọn, render sản phẩm độc lập và cho review ranh giới đang tải, lỗi riêng.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Theo dõi phụ thuộc phát hiện, không chỉ thời gian tải.
+- Chạy song song việc quan trọng độc lập.
+- Làm lộ URL ảnh và font quan trọng sớm.
+- Trì hoãn việc phụ; đo khi hạn chế mạng và CPU.
+
+## Cân nhắc
+
+| Cách          | Ưu điểm           | Hạn chế          |
+| ------------- | ----------------- | ---------------- |
+| Phát hiện sớm | Giảm chờ          | Cần biết URL     |
+| Đọc song song | Việc chồng lấp    | Tranh tài nguyên |
+| Ranh giới UI  | Hiện vùng hữu ích | Quản lý state    |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Điều gì tạo resource waterfall?">
+
+Request chưa thể bắt đầu tới khi công việc trước làm lộ URL hoặc quyết định cần tải nó.
+Ví dụ JavaScript tải dữ liệu rồi dữ liệu làm lộ URL ảnh, thêm hai khoảng chờ phát hiện trước khi ảnh bắt đầu tải.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có nên bắt đầu mọi request cùng lúc không?">
+
+Không: chạy song song việc hữu ích độc lập, đồng thời xét băng thông, lập lịch kết nối và năng lực backend.
+Analytics tùy chọn hoặc media phụ không nên lấn át tài nguyên phục vụ tương tác hiện tại.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao tải nhanh hơn chưa chắc cải thiện LCP?">
+
+Tài nguyên quan trọng vẫn có thể được phát hiện muộn, hoặc main thread và render trì hoãn hiển thị sau khi tải.
+Tách độ trễ phát hiện, truyền và render thay vì quy toàn bộ kết quả cho byte mạng.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trace mạng và hiệu năng cho biết lúc mỗi tài nguyên quan trọng được phát hiện, bắt đầu truyền và dùng được.
+Bỏ phụ thuộc không cần, đưa tài nguyên đã biết vào markup hoặc tải dữ liệu sớm hơn, tách ranh giới riêng cho vùng tùy chọn.
+Animation giả định cùng thời lượng tác vụ giữa hai chế độ để minh họa thứ tự; song song thực tế có thể tranh băng thông và tài nguyên server.
+
+### Trường hợp biên
+
+- `Promise.all` reject khi một phần reject nhưng không tự hủy request khác.
+- Tài nguyên có sẵn trong cache nhưng thực thi JavaScript vẫn có thể chặn sử dụng.
+- Stream HTML hữu ích chỉ có lợi nếu buffering, style quan trọng và chiến lược hydration cho phép hiển thị sớm.
+
+### Lỗi thường gặp
+
+- Chỉ so tổng thời gian request thay vì critical path.
+- Thêm preload cho tài nguyên chưa biết URL lúc phát gợi ý.
+- Cho request phụ bắt đầu sớm nhưng để dependency quan trọng muộn.
+
+### Tài liệu tham khảo
+
+- [Tối ưu LCP trên web.dev](https://web.dev/articles/optimize-lcp)
+- [Fetch Priority trên web.dev](https://web.dev/articles/fetch-priority)
+- [Promise.all trên MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all)
+
+</DeepDive>

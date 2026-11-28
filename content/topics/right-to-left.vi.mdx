@@ -1,0 +1,125 @@
+---
+description: Hỗ trợ document viết từ phải sang trái và văn bản trộn hướng nhờ hướng ngữ nghĩa, layout logic và chính sách có chủ đích cho icon và tương tác.
+visual: code
+related: [lang-and-hreflang, long-strings, mobile-friendliness, template-strings]
+---
+
+## Tóm tắt
+
+Đặt hướng gốc bằng dir và dựng layout bằng thuộc tính logic start/end.
+Cô lập giá trị trộn hướng; không đảo chuỗi hay lật mọi thứ.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Hướng thuộc về markup, còn CSS logic cho layout đi theo hướng đó.
+
+```html
+<section lang="ar" dir="rtl">
+  <h2>إعدادات الحساب</h2>
+  <p>المستخدم: <bdi>linh_42</bdi></p>
+  <label>الاسم <input dir="auto" name="displayName" /></label>
+</section>
+```
+
+```css
+.account-card {
+  padding-inline: 1rem;
+  border-inline-start: 2px solid currentColor;
+  text-align: start;
+}
+```
+
+Dùng dir=rtl trên html cho document hoàn toàn RTL; phần này minh họa việc đổi hướng cục bộ.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Hợp đồng nội dung có hướng" steps={[
+  {
+    "title": "Đặt hướng gốc",
+    "note": "Dùng dir trong document hoặc markup cấu trúc"
+  },
+  {
+    "title": "Bố trí quan hệ logic",
+    "note": "Ưu tiên inline-start và inline-end thay vì left, right cố định"
+  },
+  {
+    "title": "Cô lập giá trị nhúng",
+    "note": "Tên, định danh và URL có thể có hướng khác"
+  },
+  {
+    "title": "Kiểm thử việc đọc và hành động thật",
+    "note": "Kiểm tra dấu câu, thứ tự focus, bôi chọn và icon có hướng"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Tách ngôn ngữ khỏi hướng gốc.
+- Dùng thuộc tính khoảng cách và căn lề logic.
+- Cô lập giá trị inline chưa biết hướng.
+- Chỉ lật hình ảnh thực sự mang hướng.
+- Kiểm thử văn bản trộn và thứ tự đọc bằng bàn phím.
+
+## Cân nhắc
+
+| Cách làm        | Ưu điểm                   | Hạn chế          |
+| --------------- | ------------------------- | ---------------- |
+| CSS logic       | Quy tắc layout dùng chung | Cần rà soát      |
+| Cô lập bằng bdi | Văn bản trộn ổn định      | Cần phạm vi đúng |
+| Lật thủ công    | Ý đồ hình ảnh cụ thể      | Dễ làm quá tay   |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Có nên lật mọi icon trong layout RTL?">
+
+Không: mũi tên điều hướng có thể mang ý nghĩa hướng, nhưng logo, nút điều khiển media và các ký hiệu khác cần chính sách riêng.
+Quyết định từ hành động và quy ước văn hóa thay vì biến đổi toàn bộ giao diện.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao dấu câu có thể nhảy quanh tên người dùng?">
+
+Layout văn bản hai chiều kết hợp hướng của ký tự với hướng gốc xung quanh.
+Cô lập giá trị chưa biết hướng bằng markup phù hợp và kiểm thử dấu câu liền kề thay vì chèn dấu cách tùy ý.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có nên lưu văn bản RTL ở dạng đảo ngược?">
+
+Không: lưu văn bản theo thứ tự logic và để trình duyệt áp thuật toán hai chiều của Unicode.
+Đảo ký tự làm hỏng việc đọc, bôi chọn, tìm kiếm và sao chép.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trình duyệt kết hợp hướng gốc với thuộc tính ký tự Unicode để hiển thị văn bản trộn hướng.
+Hướng làm đổi layout và quan hệ văn bản, còn nội dung vẫn nên giữ thứ tự DOM có ý nghĩa và thứ tự lưu trữ logic.
+Dùng bdi hoặc ranh giới dir=auto có chủ đích cho nội dung inline chưa biết hướng, như tên do người dùng nhập.
+Chỉ áp hướng ltr cố định ở nơi hợp đồng nội dung yêu cầu, như một số định danh, thay vì đối xử mọi giá trị nhúng như nhau.
+Kiểm tra ô nhập, thông báo validation, bảng và đường focus bên cạnh layout cấp trang.
+
+### Trường hợp biên
+
+- Số và dấu câu trong đoạn văn RTL có thể cho thứ tự hiển thị bất ngờ.
+- Quy tắc vật lý margin-left có thể làm hỏng khoảng cách khi hướng xung quanh đổi.
+- Sắp xếp lại bằng hình ảnh không được khiến điều hướng bàn phím mâu thuẫn với trình tự tác vụ.
+
+### Lỗi thường gặp
+
+- Đảo chuỗi trước khi render.
+- Chỉ đặt CSS direction thay vì markup có ý nghĩa.
+- Lật mọi icon hoặc sửa dữ liệu đã lưu cho khớp ảnh chụp màn hình.
+
+### Tài liệu tham khảo
+
+- [Markup RTL cấu trúc theo W3C](https://www.w3.org/International/questions/qa-html-dir)
+- [Markup bidi inline theo W3C](https://www.w3.org/International/articles/inline-bidi-markup/)
+- [Thuộc tính logic trên MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values)
+
+</DeepDive>

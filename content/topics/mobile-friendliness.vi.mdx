@@ -1,0 +1,133 @@
+---
+description: Giữ tác vụ đầy đủ trên viewport nhỏ và thay đổi nhờ layout responsive, control dễ dùng, gợi ý nhập phù hợp và kiểm tra trên thiết bị thật.
+visual: code
+related: [responsive-images, long-strings, visual-accessibility, keyboard-interactions, adaptive-loading]
+---
+
+## Tóm tắt
+
+Dễ dùng trên mobile là hoàn thành cùng tác vụ với ít chỗ và cách nhập khác.
+Điều chỉnh layout, control và việc tải; giữ nội dung và zoom.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Dùng viewport theo chiều rộng thiết bị mà không tắt zoom, và để form thích ứng với không gian có sẵn.
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<form class="search-form" action="/lessons" method="get">
+  <label for="query">Tìm bài học</label>
+  <input id="query" name="q" type="search" enterkeyhint="search" />
+  <button type="submit">Tìm</button>
+</form>
+```
+
+```css
+.search-form {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline: 1rem;
+}
+.search-form input {
+  min-inline-size: 0;
+}
+.search-form :is(input, button) {
+  min-block-size: 2.75rem;
+  font: inherit;
+}
+@media (min-width: 40rem) {
+  .search-form {
+    max-inline-size: 40rem;
+  }
+}
+```
+
+Kích thước control là lựa chọn thiết kế, không phải tuyên bố tuân thủ khả năng truy cập đầy đủ.
+Giữ chỉ báo focus hiển thị trong theme xung quanh.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Kiểm tra tác vụ trên mobile" steps={[
+  { title: 'Thích ứng với không gian có sẵn', note: 'Reflow nội dung thay vì giả định loại thiết bị' },
+  { title: 'Giữ control thao tác được', note: 'Cho phép cảm ứng, bàn phím, zoom và gợi ý nhập phù hợp' },
+  { title: 'Xử lý viewport thay đổi', note: 'Kiểm tra bàn phím, xoay màn hình, thanh trình duyệt, safe area' },
+  { title: 'Kiểm thử trọn tác vụ', note: 'Dùng thiết bị thật và mạng hạn chế bên cạnh giả lập' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Reflow theo nhu cầu nội dung, không theo tên thiết bị.
+- Giữ zoom, nội dung đầy đủ và hành động chính.
+- Dùng kích thước và khoảng cách target thoải mái.
+- Kiểm thử bàn phím ảo và hình học viewport thay đổi.
+- Kiểm tra trên thiết bị thật và kết nối hạn chế.
+
+## Cân nhắc
+
+| Kỹ thuật         | Ưu điểm             | Hạn chế                 |
+| ---------------- | ------------------- | ----------------------- |
+| Luồng responsive | Dùng chung nội dung | Quyết định layout       |
+| Hành động sticky | Dễ với tới          | Có thể che UI           |
+| Input native     | Gợi ý của nền tảng  | Khác nhau theo thiết bị |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Viewport desktop hẹp có chứng minh dùng tốt trên mobile?">
+
+Không: nó không tái hiện mọi tương tác của bàn phím ảo, cảm ứng, thanh trình duyệt, safe area hay công nghệ hỗ trợ.
+Dùng giả lập để có độ phủ lặp lại được và thiết bị thật cho các tác vụ trọn vẹn đại diện.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Nên thiết kế cho kích thước target bao nhiêu?">
+
+Ưu tiên control có kích thước và khoảng cách thoải mái cho ngữ cảnh.
+WCAG 2.2 AA có tiêu chí kích thước target 24 x 24 pixel CSS với quy định khoảng cách và các ngoại lệ khác; tiêu chí nâng cao 44 x 44 là AAA, nên hãy phân biệt hướng dẫn sản phẩm với yêu cầu tuân thủ.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="inputmode có validate giá trị đã nhập không?">
+
+Không: gợi ý nhập có thể ảnh hưởng bàn phím mà thiết bị đưa ra nhưng không thay thế nhãn, ràng buộc hay validation.
+Chọn ngữ nghĩa trường nhập bên dưới và validate giá trị thật tại các ranh giới phù hợp.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Layout responsive dùng không gian có sẵn và ràng buộc nội dung để chọn cách sắp xếp dùng được.
+Viewport nhỏ không có nghĩa là chỉ nhập bằng cảm ứng, băng thông thấp hay một năng lực thiết bị cố định.
+Giữ thứ tự document mạch lạc và giữ tiến độ tác vụ khi layout và phương thức nhập thay đổi.
+
+### Chi tiết thiết kế
+
+Bàn phím ảo có thể đổi visual viewport mà không đổi kích thước mọi tham chiếu layout theo cùng cách trên mọi nền tảng.
+Kiểm thử trường đang focus, thông báo lỗi và hành động gửi để lớp phủ cố định không che bước bắt buộc tiếp theo.
+Dùng safe-area inset khi vẽ sát mép thiết bị, và kiểm tra đơn vị viewport động theo hành vi trình duyệt mục tiêu thay vì giả định 100vh luôn là vùng nhìn thấy.
+
+### Trường hợp biên
+
+- Hành động chỉ hiện khi hover có thể biến mất khỏi luồng của người dùng cảm ứng.
+- Pinch zoom hoặc phóng to chữ có thể lộ chỗ bị cắt dù layout hẹp mặc định vừa vặn.
+- Mất mạng giữa lúc gửi form cần giữ đầu vào và thông báo kết quả trung thực.
+
+### Lỗi thường gặp
+
+- Tắt zoom để layout cố định trông ổn định.
+- Bỏ nội dung hoặc hành động thiết yếu chỉ để vừa màn hình nhỏ hơn.
+- Dùng nhận diện user agent làm quyết định layout responsive duy nhất.
+
+### Tài liệu tham khảo
+
+- [Metadata viewport trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport)
+- [Kích thước target tối thiểu trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+- [Kích thước target nâng cao trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)
+- [inputmode trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inputmode)
+- [Visual Viewport API trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Visual_Viewport_API)
+
+</DeepDive>

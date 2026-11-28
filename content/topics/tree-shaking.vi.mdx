@@ -1,0 +1,111 @@
+---
+description: Loại code module chứng minh được là không dùng, đồng thời giữ import có side effect quan sát được.
+visual: code
+related: [code-splitting, compression, loading-sequence]
+---
+
+## Tóm tắt
+
+Tree shaking loại code mà bundler production chứng minh là không dùng.
+Cấu trúc module tĩnh và metadata side effect đúng giúp tối ưu; bundle thực tế mới là bằng chứng.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Export tách riêng giúp bundler theo dõi cách sử dụng.
+
+```js
+// math.js
+export const add = (a, b) => a + b;
+export const multiply = (a, b) => a * b;
+
+// main.js
+import { add } from './math.js';
+console.log(add(2, 3));
+```
+
+Thư viện có thể giữ rõ các file mà import thực hiện công việc bắt buộc:
+
+```json
+{
+  "sideEffects": ["**/*.css", "./src/register.js"]
+}
+```
+
+Các file thư viện còn lại phải thực sự an toàn để bỏ khi export không được dùng.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Loại module không dùng" steps={[
+  { title: 'Import và export tĩnh', note: 'Bundler theo dõi được tham chiếu' },
+  { title: 'Đánh dấu hành vi có thể tới', note: 'Giữ export được dùng và side effect quan sát được' },
+  { title: 'Bỏ code thừa an toàn', note: 'Tối ưu production bỏ công việc không thể tới' },
+  { title: 'Kiểm tra output', note: 'Xác nhận dung lượng và hành vi trong app đã build' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Ưu tiên ranh giới ES module phân tích tĩnh được.
+- Giữ side effect cần thiết như CSS và đăng ký plugin.
+- Kết quả thật phụ thuộc tối ưu production.
+- Named import không tự bảo đảm bundle nhỏ hơn.
+
+## Cân nhắc
+
+| Ưu điểm               | Hạn chế                 |
+| --------------------- | ----------------------- |
+| Bỏ chi phí code thừa  | Giới hạn phân tích tĩnh |
+| Không chờ tải runtime | Metadata sai gây lỗi    |
+| Kết hợp tách code     | Phụ thuộc định dạng gói |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Tree shaking khác tách code thế nào?">
+
+Tree shaking bỏ code không cần; tách code thay thời điểm tải code được giữ.
+Tính năng tách thành chunk riêng vẫn có thể chứa code không dùng đáng lẽ nên bị loại.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao sideEffects false có rủi ro?">
+
+Nó báo bundler có thể bỏ import module không dùng mà không ảnh hưởng hành vi.
+Nếu import đó đăng ký plugin, cài polyfill hoặc tải CSS, khai báo sai có thể xóa công việc thiết yếu.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao import nhỏ kéo theo dependency lớn?">
+
+Gói có thể chứa wrapper CommonJS, side effect cấp cao nhất hoặc truy cập động khó phân tích, hạn chế việc loại bỏ.
+Kiểm tra đồ thị module và bundle production thay vì suy kích thước được giữ từ câu import.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Build theo dõi export và side effect có thể tới từ điểm vào, rồi bỏ code không đóng góp hành vi quan sát được.
+Minification có thể loại thêm ở cấp statement sau phân tích đó.
+Barrel re-export không tự gây hại; quan trọng là bundler hiểu toàn đồ thị và side effect ra sao.
+
+### Trường hợp biên
+
+- Chuyển ES module sang định dạng khó phân tích hơn trước bundling có thể giảm cơ hội tối ưu.
+- Không thể an toàn bỏ lời gọi hàm chưa dùng nếu optimizer chưa loại trừ được side effect.
+- Build debug và production có thể giữ code khác nhau.
+
+### Lỗi thường gặp
+
+- Khai mọi file không có side effect để báo cáo dung lượng đẹp hơn.
+- Coi minification, compression và tree shaking là cùng một thao tác.
+- Chỉ kiểm tra hành vi bundle trong development server.
+
+### Tài liệu tham khảo
+
+- [Tree shaking và side effect trong webpack](https://webpack.js.org/guides/tree-shaking/)
+- [JavaScript module trên MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules)
+
+</DeepDive>

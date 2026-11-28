@@ -1,0 +1,123 @@
+---
+description: Đo tải trang, độ đáp ứng và ổn định thị giác của người dùng thật bằng LCP, INP và CLS.
+visual: code
+related: [loading-sequence, above-the-fold, reflows-and-repaints, dom-batching]
+---
+
+## Tóm tắt
+
+Core Web Vitals đo tải, độ đáp ứng và ổn định thị giác qua LCP, INP, CLS.
+Đánh giá phân bố người dùng thật rồi dùng trace lab chẩn đoán nguyên nhân kết quả kém.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Thư viện đo lường được duy trì xử lý chi tiết vòng đời mà ví dụ observer sơ lược có thể bỏ sót.
+Ví dụ giả định app được đo đã cài gói `web-vitals`.
+
+```ts
+import { onCLS, onINP, onLCP } from 'web-vitals';
+import type { Metric } from 'web-vitals';
+
+function report(metric: Metric) {
+  const payload = JSON.stringify({
+    id: metric.id,
+    name: metric.name,
+    value: metric.value,
+    rating: metric.rating,
+  });
+  // Dùng endpoint bên thứ nhất với chính sách phân tích và riêng tư rõ ràng.
+  navigator.sendBeacon('/analytics/vitals', new Blob([payload], { type: 'application/json' }));
+}
+
+onCLS(report);
+onINP(report);
+onLCP(report);
+```
+
+Đăng ký một lần mỗi vòng đời trang; báo cáo, lấy mẫu và tổng hợp cần thiết kế riêng.
+Trang ôn tập này không gửi telemetry trong ví dụ.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Đo và chẩn đoán" steps={[
+  { title: 'Thu thập trải nghiệm thật', note: 'Dùng lượt truy cập thật với xử lý vòng đời phù hợp' },
+  { title: 'Phân nhóm và tổng hợp', note: 'Xem phân vị 75 theo thiết bị và nhóm trang liên quan' },
+  { title: 'Tái hiện trong lab', note: 'Trace tải hoặc tương tác quan trọng dưới hạn chế thực tế' },
+  { title: 'Kiểm tra thay đổi', note: 'Xác nhận cải thiện thực địa, theo dõi chỉ số khác' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- LCP: lúc nội dung đủ điều kiện lớn nhất được vẽ.
+- INP: độ trễ tương tác tới lần vẽ tiếp theo.
+- CLS: mất ổn định layout ngoài dự kiến.
+- Xét phân vị 75 theo thiết bị; lab chẩn đoán kịch bản.
+
+## Cân nhắc
+
+| Chỉ số | Ngưỡng tốt | Trọng tâm            |
+| ------ | ---------- | -------------------- |
+| LCP    | ≤ 2,5 s    | Đường tải quan trọng |
+| INP    | ≤ 200 ms   | Chờ, xử lý, render   |
+| CLS    | ≤ 0,1      | Hình học ổn định     |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao dữ liệu thực địa khác lab?">
+
+Người dùng thật có thiết bị, cache, mạng và đường tương tác khác nhau suốt vòng đời trang.
+Lab chạy kịch bản kiểm soát cụ thể; dùng nó chẩn đoán vấn đề thực địa, không coi điểm số là phép đo đầy đủ toàn bộ người dùng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Tương tác chậm cần kiểm tra gì?">
+
+Tách độ trễ trước khi handler chạy, công việc xử lý của handler và thời gian tới lần hiển thị tiếp theo.
+Chỉ giảm độ trễ mạng có thể không giúp khi main thread hoặc render lớn đang chặn phản hồi.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Lighthouse có trực tiếp đo INP thực địa không?">
+
+Không: INP thực phụ thuộc tương tác suốt vòng đời trang; audit điều hướng mặc định không phải tập dữ liệu thực địa đó.
+Dùng đo thực địa và tương tác lab có mục tiêu, với chẩn đoán như công việc gây blocking làm bằng chứng hỗ trợ.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Performance entry và sự kiện vòng đời cung cấp đầu vào tính chỉ số, với xử lý riêng cho visibility, điều hướng và khôi phục trang.
+Tổng hợp quan sát hợp lệ ở phân vị 75 thay vì trung bình điểm, so các nhóm mobile và desktop đại diện.
+Ngưỡng tốt hiện tại là LCP tối đa 2,5 giây, INP tối đa 200 mili giây và CLS tối đa 0,1.
+
+### Chi tiết thiết kế
+
+LCP mô tả tải phần tử nội dung lớn đủ điều kiện; INP mô tả độ đáp ứng với tương tác người dùng được hỗ trợ; CLS dùng cửa sổ phiên layout shift theo quy định.
+Dùng triển khai được duy trì thay vì tự tạo công thức giản lược bỏ qua điều kiện và quy tắc vòng đời.
+Gắn phép đo với nhóm trang và thông tin release hữu ích mà không gửi nội dung cá nhân hoặc URL thô không giới hạn.
+
+### Trường hợp biên
+
+- Lượt truy cập không có tương tác đủ điều kiện có thể không sinh INP.
+- Khôi phục từ back-forward cache và chuyển nền ảnh hưởng vòng đời chỉ số và báo cáo.
+- Thay đổi thực địa cần đủ quan sát đại diện để phân biệt regression khỏi nhiễu lấy mẫu.
+
+### Lỗi thường gặp
+
+- Dùng FID làm chỉ số đáp ứng Core Web Vitals hiện tại.
+- Trung bình giá trị từng trang rồi gọi đó là phân vị 75.
+- Tối ưu một chỉ số nhưng làm xấu chỉ số khác hoặc hỏng tác vụ chính.
+
+### Tài liệu tham khảo
+
+- [Định nghĩa và ngưỡng Web Vitals](https://web.dev/articles/vitals)
+- [Tối ưu INP](https://web.dev/articles/optimize-inp)
+- [Thư viện web-vitals](https://github.com/GoogleChrome/web-vitals)
+- [Vì sao dữ liệu lab và thực địa khác nhau](https://web.dev/articles/lab-and-field-data-differences)
+
+</DeepDive>

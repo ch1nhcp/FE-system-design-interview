@@ -1,0 +1,122 @@
+---
+description: Dịch trọn các thông điệp có tham số với quy tắc số nhiều và lựa chọn theo locale thay vì ghép các mảnh ngôn ngữ trong code ứng dụng.
+visual: code
+related: [locale-formatting, lang-and-hreflang, long-strings, right-to-left]
+---
+
+## Tóm tắt
+
+Dịch trọn thông điệp với tham số có tên và ngữ pháp theo locale.
+Chỉ nội suy JavaScript không cung cấp được quy tắc số nhiều hay trật tự từ.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Thông điệp ICU để người dịch kiểm soát trọn câu và các nhóm số nhiều; tiếng Việt chỉ cần nhóm `other`.
+
+```json
+{
+  "lessonCount": "{count, plural, =0 {Chưa có bài học} other {# bài học}}",
+  "savedBy": "Do {name} lưu"
+}
+```
+
+```tsx
+const t = useTranslations('Library');
+return <p>{t('lessonCount', { count })}</p>;
+```
+
+Namespace và key chỉ mang tính minh họa.
+Dịch từng thông điệp trọn vẹn, gồm các nhóm số nhiều mà ngôn ngữ đích cần.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Ranh giới định dạng thông điệp" steps={[
+  {
+    "title": "Đặt tên ý định hiển thị",
+    "note": "Giữ key ổn định cho một thông điệp trọn vẹn"
+  },
+  {
+    "title": "Cung cấp giá trị có cấu trúc",
+    "note": "Dùng tham số có tên và giá trị nghiệp vụ"
+  },
+  {
+    "title": "Áp ngữ pháp của locale",
+    "note": "Để thông điệp chọn trật tự, dạng số nhiều và lựa chọn"
+  },
+  {
+    "title": "Render qua API an toàn",
+    "note": "Dùng placeholder rich text tường minh thay vì HTML tùy ý"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Dịch cả thông điệp thay vì từng mảnh.
+- Dùng placeholder có tên với ý nghĩa rõ ràng.
+- Áp quy tắc số nhiều của locale, không phải count bằng một.
+- Giữ rich text tường minh và render an toàn.
+- Kiểm thử key bị thiếu và bản dịch dài hơn.
+
+## Cân nhắc
+
+| Cách làm              | Ưu điểm               | Hạn chế           |
+| --------------------- | --------------------- | ----------------- |
+| Nối chuỗi             | Dễ làm prototype      | Gắn chặt ngữ pháp |
+| Catalog thông điệp    | Người dịch kiểm soát  | Duy trì key       |
+| Placeholder phong phú | Nhấn mạnh có cấu trúc | Hợp đồng render   |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao không nối danh từ đã dịch với số lượng?">
+
+Ngôn ngữ có thể đổi trật tự từ, biến tố và có nhiều nhóm số nhiều hơn số ít và số nhiều.
+Dịch trọn thông điệp và để bộ định dạng theo locale chọn dạng của nó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Template literal của JavaScript có phải giải pháp i18n?">
+
+Nó nội suy giá trị vào chuỗi nhưng không chọn ngữ pháp hay câu đã dịch.
+Dùng hệ thống thông điệp có hợp đồng placeholder và số nhiều rõ ràng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Link trong văn bản đã dịch nên hoạt động thế nào?">
+
+Công bố placeholder rich text có tên để người dịch đặt vị trí trong thông điệp.
+Ánh xạ chúng tới component đáng tin thay vì yêu cầu người dịch hay dữ liệu người dùng cung cấp HTML không giới hạn.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Key thông điệp thể hiện ý nghĩa sản phẩm, còn catalog sở hữu cấu trúc câu đầy đủ cho từng locale.
+Thư viện định dạng phân giải giá trị có tên, nhóm số nhiều và các nhánh lựa chọn tùy chọn trước khi tạo văn bản hoặc component rich đáng tin.
+Nhánh literal count=0 là quyết định sản phẩm; các số lượng khác nên theo quy tắc số nhiều liên quan của locale.
+Cho người dịch ngữ cảnh về ý nghĩa của giá trị và nơi thông điệp xuất hiện, kể cả đó là nút, heading hay status.
+Giữ giá trị do người dùng cung cấp ở dạng dữ liệu suốt đường nội suy và render.
+
+### Trường hợp biên
+
+- Một số ngôn ngữ cần nhiều nhóm số nhiều hơn tiếng Anh, và số không có thể có thông điệp tùy chỉnh có chủ đích.
+- Hành động đã dịch có thể dài hơn hẳn bản gốc và cần chỗ trong layout.
+- Key thông điệp bị thiếu nên lỗi rõ ràng khi phát triển hoặc có phương án dự phòng định nghĩa sẵn thay vì âm thầm trộn mảnh nhiều ngôn ngữ.
+
+### Lỗi thường gặp
+
+- Dựng câu từ các từ được dịch riêng lẻ.
+- Dùng quy tắc so sánh số sao chép từ tiếng Anh cho mọi locale.
+- Render chuỗi đã dịch qua sink HTML thô không giới hạn.
+
+### Tài liệu tham khảo
+
+- [Định dạng thông điệp ICU](https://unicode-org.github.io/icu/userguide/format_parse/messages/)
+- [Thông điệp trong next-intl](https://next-intl.dev/docs/usage/translations)
+- [Intl.PluralRules trên MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules)
+
+</DeepDive>

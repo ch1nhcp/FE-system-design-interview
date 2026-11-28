@@ -1,0 +1,100 @@
+---
+description: Chỉ mount cửa sổ di chuyển của collection lớn, đồng thời giữ hình học cuộn và state tương tác.
+visual: animation
+related: [infinite-scrolling, pagination, focus-management, memory-leaks]
+---
+
+## Tóm tắt
+
+Virtualization giới hạn UI được mount ở hàng đang thấy và vùng overscan nhỏ.
+Dùng khi đo được chi phí danh sách dài, với hình học, bàn phím và chủ sở hữu state rõ ràng.
+
+<VisualPanel tabs={['animation', 'code']}>
+<VisualTab kind="animation">
+<VirtualizationAnimation />
+</VisualTab>
+<VisualTab kind="code">
+
+Tính khoảng cho hàng cao cố định, với chỉ số cuối không bao gồm trong khoảng:
+
+```ts
+function visibleRange(scrollTop: number, viewportHeight: number, rowHeight: number, count: number, overscan = 2) {
+  const maxOffset = Math.max(0, count * rowHeight - viewportHeight);
+  const offset = Math.min(Math.max(0, scrollTop), maxOffset);
+  const start = Math.max(0, Math.floor(offset / rowHeight) - overscan);
+  const end = Math.min(count, Math.ceil((offset + viewportHeight) / rowHeight) + overscan);
+  return { start, end, top: start * rowHeight, bottom: (count - end) * rowHeight };
+}
+```
+
+Giả định chiều cao hàng, viewport dương và số mục không âm.
+Virtualizer production còn xử lý đo đạc, focus, cuộn và thay đổi kích thước.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Giới hạn hàng mount, không nhất thiết dữ liệu đã tải.
+- Giữ chiều cao cuộn bằng spacer hoặc định vị.
+- Overscan thêm ít hàng để cuộn mượt hơn.
+- State theo id ngoài hàng; kiểm tra focus và tìm kiếm.
+
+## Cân nhắc
+
+| Ưu điểm             | Hạn chế                   |
+| ------------------- | ------------------------- |
+| Giới hạn việc DOM   | Hình học phức tạp         |
+| Ít component mount  | Thiếu nội dung ngoài view |
+| Collection lớn mượt | Phối hợp focus và state   |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Infinite scrolling có giống virtualization không?">
+
+Infinite scrolling quyết định lúc tải thêm dữ liệu; virtualization quyết định lượng UI được giữ mount.
+Có thể kết hợp, nhưng tải hết trang này tới trang khác mà không unmount hàng cũ vẫn tạo DOM lớn.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Hàng có chiều cao khác nhau thì sao?">
+
+Offset cần tổng chiều cao đã đo hoặc ước lượng thay vì nhân index với một chiều cao cố định.
+Cập nhật số đo và giữ scroll anchor khi hàng đổi cỡ, ảnh tải hoặc nội dung mở rộng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Giữ focus bàn phím ổn định thế nào?">
+
+Theo dõi định danh ổn định của mục đang hoạt động, bảo đảm phần tử tương tác còn mount hoặc có chuyển focus chủ đích.
+Cung cấp ngữ nghĩa vị trí và tổng số khi phù hợp, kiểm tra tương tác danh sách thật bằng công nghệ hỗ trợ.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Virtualizer ánh xạ scroll offset thành khoảng mục nhìn thấy, mở rộng bằng overscan và chỉ render cửa sổ đó.
+Spacer hoặc vị trí tuyệt đối giữ hình học phần nội dung bị bỏ.
+Animation mô hình hóa 1.000 hàng cao cố định, viewport năm hàng và overscan hai hàng mỗi phía; đây là mô hình giảng giải, không phải benchmark trình duyệt.
+
+### Trường hợp biên
+
+- Lọc hoặc xóa có thể đẩy vị trí cuộn quá cuối collection mới.
+- Bản nháp giữ trong state của hàng có thể mất khi hàng unmount hoặc tái sử dụng.
+- Tìm kiếm trình duyệt, in và công nghệ hỗ trợ có thể cần cách xem thay thế cho nội dung chưa mount.
+
+### Lỗi thường gặp
+
+- Virtualize danh sách ngắn khi chưa có bằng chứng nút thắt.
+- Dùng array index không ổn định làm định danh hàng có thể thay đổi.
+- Cho rằng virtualization cũng giới hạn payload mạng hoặc cache dữ liệu.
+
+### Tài liệu tham khảo
+
+- [Virtualize danh sách dài trên web.dev](https://web.dev/articles/virtualize-long-lists-react-window)
+- [Giới thiệu TanStack Virtual](https://tanstack.com/virtual/latest/docs/introduction)
+- [Ngữ nghĩa ARIA listitem trên MDN](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/listitem_role)
+
+</DeepDive>

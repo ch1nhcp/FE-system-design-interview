@@ -1,0 +1,111 @@
+---
+description: Cung cấp mục đích và thông tin thiết yếu của ảnh trong đúng ngữ cảnh, kể cả alt rỗng cho ảnh trang trí.
+visual: code
+related: [wai-aria, image-formats, visual-accessibility, semantic-markup]
+---
+
+## Tóm tắt
+
+Alt text truyền đạt mục đích của ảnh trong ngữ cảnh.
+Dùng alt rỗng cho ảnh trang trí và tên theo hành động cho ảnh chức năng.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+```html
+<!-- Ảnh trang trí cạnh một tiêu đề đã đầy đủ. -->
+<img src="/divider.svg" alt="" />
+
+<!-- Chỉ có ảnh nêu đích đến của link. -->
+<a href="/reports/annual.pdf">
+  <img src="/report-cover.webp" alt="Báo cáo thường niên (PDF)" />
+</a>
+
+<!-- Thông tin phức tạp có thêm bản tương đương đầy đủ để đọc. -->
+<figure>
+  <img src="/revenue-chart.webp" alt="Doanh thu tăng qua cả bốn quý; Q4 cao nhất." />
+  <figcaption>
+    <a href="#revenue-data">Doanh thu theo từng quý</a>
+  </figcaption>
+</figure>
+```
+
+Dữ liệu doanh thu được tham chiếu phải thực sự có mặt và truy cập được trong trang hoàn chỉnh.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Chọn văn bản thay thế cho ảnh" steps={[
+  { title: 'Xác định ngữ cảnh và mục đích', note: 'Ảnh đóng góp gì ở vị trí này?' },
+  { title: 'Trang trí hay trùng lặp?', note: 'Dùng alt rỗng khi không mất thông tin' },
+  { title: 'Chức năng hay thông tin?', note: 'Mô tả đích đến, hành động hoặc ý nghĩa thiết yếu' },
+  { title: 'Thông tin phức tạp?', note: 'Cho alt ngắn kèm bản tương đương đầy đủ' },
+]} highlight={0} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Mô tả mục đích trong ngữ cảnh, không phải mọi chi tiết nhìn thấy.
+- Dùng alt rỗng tường minh cho ảnh trang trí.
+- Đặt tên link và nút chỉ có ảnh theo chức năng.
+- Cho biểu đồ và sơ đồ bản tương đương thông tin đầy đủ.
+- Tránh lặp lại văn bản truy cập ngay bên cạnh khi không cần.
+
+## Cân nhắc
+
+| Vai trò ảnh | Văn bản thay thế    | Cần lưu ý       |
+| ----------- | ------------------- | --------------- |
+| Trang trí   | Alt rỗng            | Thiếu ngữ nghĩa |
+| Chức năng   | Hành động hoặc đích | Tên bị lặp      |
+| Phức tạp    | Tóm tắt và dữ liệu  | Thiếu chi tiết  |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Thiếu alt có giống alt rỗng không?">
+
+Không: alt rỗng tường minh đánh dấu ảnh không đóng góp thông tin văn bản trong ngữ cảnh đó.
+Khi không có văn bản thay thế, công nghệ hỗ trợ có thể đọc tên file vô ích hoặc phương án dự phòng khác.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Nút chỉ có icon nên được gọi là gì?">
+
+Đặt tên theo hành động của nút, như Lưu, thay vì hình dạng icon, như đĩa mềm.
+Gắn tên đó lên control và ẩn hình trang trí bên trong khi phù hợp để tên không bị đọc lặp.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Một thuộc tính alt có giải thích được biểu đồ không?">
+
+Alt ngắn có thể nêu biểu đồ là gì và ý chính, nhưng giá trị chi tiết và quan hệ thường cần phần giải thích hoặc bảng dữ liệu bên cạnh.
+Cung cấp bản tương đương đầy đủ mà người dùng không cần nhìn thấy hình.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Văn bản thay thế truyền đạt vai trò của nội dung ảnh qua biểu diễn truy cập của trang.
+Cùng một file có thể cần văn bản thay thế khác nhau khi nó trang trí ở chỗ này và mang chức năng ở chỗ khác.
+Khi ảnh chứa chữ thiết yếu, giữ thông tin đó trong bản tương đương văn bản phù hợp thay vì chỉ mô tả hình thức.
+
+### Trường hợp biên
+
+- Ảnh và chữ hiển thị trong cùng một link có thể tạo tên truy cập bị lặp nếu cả hai nhắc lại cùng từ.
+- Ảnh nền CSS không có thuộc tính `alt`; nội dung thiết yếu cần biểu diễn truy cập khác.
+- Mô tả tự sinh có thể bỏ lỡ mục đích thật của ảnh trong tác vụ xung quanh.
+
+### Lỗi thường gặp
+
+- Điền tên file hoặc từ chung chung như hình ảnh vào alt của ảnh trang trí.
+- Đặt tên hành động theo icon hiển thị thay vì điều sẽ xảy ra.
+- Coi tooltip hoặc thuộc tính `title` là thay thế đáng tin cho văn bản thay thế cần thiết.
+
+### Tài liệu tham khảo
+
+- [Hướng dẫn về ảnh của WAI](https://www.w3.org/WAI/tutorials/images/)
+- [Cây quyết định alt của WAI](https://www.w3.org/WAI/tutorials/images/decision-tree/)
+- [Ảnh phức tạp theo WAI](https://www.w3.org/WAI/tutorials/images/complex/)
+
+</DeepDive>

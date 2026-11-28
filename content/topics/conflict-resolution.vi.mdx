@@ -1,0 +1,126 @@
+---
+description: Phát hiện chỉnh sửa đồng thời và chọn chính sách gộp hoặc đối soát tường minh thay vì âm thầm ghi đè một thay đổi khác đã được chấp nhận.
+visual: diagram
+related: [optimistic-updates, event-sourcing, undo-redo, race-conditions]
+---
+
+## Tóm tắt
+
+Chỉnh sửa đồng thời cần phiên bản chung và chính sách giải quyết tường minh.
+Phát hiện ghi cũ trước khi ghi đè, rồi gộp, retry hoặc hỏi người dùng.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Phát hiện và giải quyết chỉnh sửa đồng thời" steps={[
+  {
+    "title": "Đọc phiên bản gốc đã biết",
+    "note": "Giữ ý định cục bộ và phiên bản nó dựa vào"
+  },
+  {
+    "title": "Thử ghi có điều kiện",
+    "note": "Server kiểm tra phiên bản và quyền một cách nguyên tử"
+  },
+  {
+    "title": "So sánh khi xung đột",
+    "note": "Dùng state gốc, cục bộ và remote hiện tại"
+  },
+  {
+    "title": "Áp chính sách tường minh",
+    "note": "Gộp an toàn, yêu cầu quyết định hoặc gửi phiên bản mới"
+  }
+]} highlight={1} />
+</VisualTab>
+<VisualTab kind="code">
+
+Server có thể từ chối nguyên tử một cập nhật có điều kiện đã cũ bằng ETag mạnh và If-Match.
+
+```ts
+async function saveDraft(id: string, title: string, etag: string) {
+  const response = await fetch(`/api/drafts/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'If-Match': etag,
+    },
+    body: JSON.stringify({ title }),
+  });
+  if (response.status === 412) return { kind: 'conflict' } as const;
+  if (!response.ok) throw new Error('Chưa xác nhận đã lưu');
+  return { kind: 'saved' } as const;
+}
+```
+
+Truyền đúng ETag mạnh mà tài nguyên có phiên bản trả về, kể cả dấu ngoặc kép.
+Server phải kiểm tra phiên bản và áp lần ghi đã phân quyền một cách nguyên tử; chỉ kiểm tra ở client không ngăn được lost update.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Phát hiện ghi cũ tại ranh giới có thẩm quyền.
+- Giữ phiên bản gốc và ý định cục bộ.
+- Chọn cách giải quyết theo ngữ nghĩa nghiệp vụ.
+- Giữ công việc của người dùng khi đối soát.
+- Làm retry an toàn và nhận biết phiên bản.
+
+## Cân nhắc
+
+| Cách làm         | Ưu điểm               | Hạn chế             |
+| ---------------- | --------------------- | ------------------- |
+| Ghi sau thắng    | Hội tụ đơn giản       | Có thể bỏ ý định    |
+| Ghi có điều kiện | Phát hiện lost update | Cần khôi phục       |
+| CRDT hoặc OT     | Mô hình cộng tác      | Ràng buộc nghiệp vụ |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Nhận phản hồi tới sau cùng có phải chính sách xung đột?">
+
+Đó là quy tắc thứ tự hiển thị phía client, chưa chắc là chính sách có thẩm quyền cho chỉnh sửa đồng thời.
+Dùng phiên bản của server và quy tắc nghiệp vụ để quyết định lần ghi có hợp lệ không và ý định cạnh tranh được đối soát thế nào.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Khi nào gộp ba chiều có thể tự động?">
+
+Khi các thay đổi so với gốc chung tương thích theo quy tắc nghiệp vụ, như các trường độc lập không có bất biến chéo giữa các trường.
+Chỉnh sửa chồng lấn hoặc bất biến bị vi phạm cần chính sách khác hoặc quyết định tường minh của người dùng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="CRDT có loại bỏ mọi xung đột sản phẩm không?">
+
+Nó có thể bảo đảm hội tụ cho các thao tác được hỗ trợ trong mô hình của nó.
+Sản phẩm vẫn phải quyết định ý định có ý nghĩa, quyền, tiến hóa schema và bất biến mà riêng hội tụ không bảo đảm.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Lost update xảy ra khi lần ghi dựa trên state cũ thay thế một thay đổi mới hơn đã được chấp nhận mà không phát hiện gốc đã cũ.
+Optimistic concurrency gửi điều kiện tiên quyết về phiên bản, cho phép server từ chối cập nhật có giả định không còn đúng.
+Gộp ba chiều so sánh gốc với thay đổi cục bộ và remote hiện tại để thông tin không bị chạm tới không bị ghi đè nhầm.
+Sau xung đột, giữ bản nháp cục bộ và tải hoặc nhận phiên bản remote hiện tại trước khi trình bày hay tính cách giải quyết.
+Phân biệt xung đột của lần ghi có điều kiện với timeout truyền tải, vì không có phản hồi có thể khiến kết quả lần ghi chưa rõ.
+
+### Trường hợp biên
+
+- ETag yếu không thỏa phép so sánh mạnh của If-Match.
+- Thứ tự ghi sau thắng dựa trên đồng hồ cần một nguồn có thẩm quyền xác định và vẫn có thể mất ý định có ý nghĩa.
+- Chỉnh sửa offline có thể tích lũy nhiều thay đổi phụ thuộc nhau không thể gộp an toàn thành một lần thay thế không có phiên bản.
+
+### Lỗi thường gặp
+
+- Chỉ kiểm tra phiên bản trong trình duyệt trước một lần ghi không điều kiện.
+- Retry một lần thay thế đã cũ cho tới khi nó ghi đè state remote.
+- Đồng nhất hội tụ với việc giữ mọi ý định của người dùng.
+
+### Tài liệu tham khảo
+
+- [If-Match trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match)
+- [Request có điều kiện trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Conditional_requests)
+- [Giới thiệu Yjs](https://docs.yjs.dev/)
+
+</DeepDive>

@@ -1,0 +1,116 @@
+---
+description: Ngăn giá trị không đáng tin trở thành nội dung thực thi được trên trang nhờ render an toàn, encode theo ngữ cảnh và HTML phong phú có kiểm soát.
+visual: code
+related: [csp, csrf, authentication, text-in-images]
+---
+
+## Tóm tắt
+
+XSS xảy ra khi nội dung không đáng tin chạy với quyền của trang.
+Giữ dữ liệu ngoài ngữ cảnh thực thi; sanitize HTML phong phú được hỗ trợ.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Với văn bản thông thường của phần tử, dùng textContent thay vì diễn giải giá trị thành HTML.
+
+```ts
+const name = document.querySelector<HTMLElement>('#display-name');
+const untrustedName = new URLSearchParams(location.search).get('name') ?? 'Bạn đọc';
+if (name) name.textContent = untrustedName;
+```
+
+Cách này phù hợp cho container văn bản thông thường, không phải phần tử script hay style.
+URL, thuộc tính HTML, JavaScript và CSS có ràng buộc khác nhau; đừng tái dùng mù quáng biện pháp cho ngữ cảnh văn bản.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Giữ giá trị không đáng tin ở dạng dữ liệu" steps={[
+  {
+    "title": "Xác định mọi nguồn đầu vào",
+    "note": "Nội dung đã lưu và giá trị URL đều không đáng tin"
+  },
+  {
+    "title": "Chọn ngữ cảnh đầu ra",
+    "note": "Văn bản, URL và HTML phong phú cần xử lý khác nhau"
+  },
+  {
+    "title": "Dùng ranh giới render an toàn",
+    "note": "Ưu tiên render văn bản; sanitize HTML cho phép bằng công cụ được duy trì"
+  },
+  {
+    "title": "Thêm lớp phòng thủ độc lập",
+    "note": "Dùng CSP và hạn chế lộ credentials, không dựa riêng vào cái nào"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Mặc định render giá trị không đáng tin thành văn bản.
+- Kiểm tra scheme URL trước khi tạo điều hướng.
+- Sanitize HTML được hỗ trợ có chủ đích tại ranh giới của nó.
+- Duy trì thư viện và quy tắc sanitize.
+- Dùng CSP như một lớp phòng thủ bổ sung.
+
+## Cân nhắc
+
+| Cách làm       | Ưu điểm             | Hạn chế            |
+| -------------- | ------------------- | ------------------ |
+| Render văn bản | Đơn giản, an toàn   | Không có rich text |
+| Sanitizer HTML | Markup có kiểm soát | Duy trì chính sách |
+| CSP            | Hạn chế thực thi    | Không sửa triệt để |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Escape của framework có ngăn mọi XSS không?">
+
+Không: escape giúp ở những ngữ cảnh framework render an toàn.
+API HTML thô, scheme URL nguy hiểm, code bên thứ ba và nhúng sai vào ngữ cảnh thực thi có thể vượt qua ranh giới đó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Chỉ validate đầu vào có đủ không?">
+
+Không: cùng một giá trị đã lưu sau này có thể được dùng ở nhiều ngữ cảnh đầu ra với quy tắc khác nhau.
+Ràng buộc đầu vào theo nghiệp vụ, rồi dùng render an toàn hoặc sanitize phù hợp ngữ cảnh tại ranh giới đầu ra thật.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Cookie HttpOnly có xóa được tác động của XSS?">
+
+Nó hạn chế JavaScript truy cập trực tiếp giá trị của các cookie đó.
+Code bị chèn vẫn có thể hành động qua phiên của người dùng hoặc đọc dữ liệu trang, nên vẫn phải ngăn việc thực thi.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+XSS reflected, stored và DOM-based mô tả các đường khác nhau mà dữ liệu không đáng tin đi tới một sink thực thi được.
+Lần theo luồng từ nguồn tới sink thay vì chỉ tìm một ký tự đầu vào đáng ngờ.
+Với HTML phong phú được hỗ trợ, dùng sanitizer được duy trì với chính sách hẹp và kiểm tra các bước biến đổi sau đó không đưa lại markup không an toàn.
+Tránh nội dung inline script tạo bằng nối chuỗi; chỉ serialize JSON không bảo đảm an toàn khi nhúng trong phần tử script của HTML.
+Ranh giới bảo mật cần fixture độc hại đại diện bên cạnh nội dung bình thường, gồm các biến thể URL và markup.
+
+### Trường hợp biên
+
+- Giá trị đã lưu có thể chỉ trở nên nguy hiểm khi một view khác sau này diễn giải nó thành markup.
+- Script bên thứ ba đáng tin chạy với quyền đáng kể trên trang và có thể làm suy yếu các lớp phòng thủ khác.
+- Biến đổi HTML đã sanitize qua một thư viện không an toàn có thể vô hiệu hóa lần sanitize ban đầu.
+
+### Lỗi thường gặp
+
+- Dùng biểu thức chính quy làm sanitizer HTML đa năng.
+- Coi mọi hàm encode là thay thế được cho nhau giữa các ngữ cảnh.
+- Cho rằng CSP làm innerHTML không an toàn trở nên chấp nhận được.
+
+### Tài liệu tham khảo
+
+- [Phòng chống XSS của OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+- [XSS trên MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS)
+- [textContent trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent)
+
+</DeepDive>

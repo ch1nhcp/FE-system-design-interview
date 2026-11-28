@@ -1,0 +1,106 @@
+---
+description: Phân phối biến thể ảnh đã biến đổi và cache gần người dùng với chính sách biến đổi được kiểm soát.
+visual: diagram
+related: [responsive-images, image-formats, caching-and-expiry, adaptive-images]
+---
+
+## Tóm tắt
+
+Image CDN biến đổi, cache và phân phối biến thể ảnh.
+Chọn kích thước hữu ích, khóa cache đúng; ở gần không cứu được ảnh quá lớn.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Phân phối biến thể ảnh" steps={[
+  { title: 'Ảnh gốc', note: 'Bản gốc có phiên bản và được cấp quyền' },
+  { title: 'Chính sách biến đổi', note: 'Chỉ cho phép biến thể chiều rộng, cắt, định dạng, chất lượng' },
+  { title: 'Cache biến thể', note: 'Đưa mọi đầu vào làm đổi ảnh đã encode vào khóa' },
+  { title: 'Trình duyệt chọn', note: 'Phục vụ ứng viên đã chọn ở gần người dùng' },
+]} highlight={1} />
+</VisualTab>
+<VisualTab kind="code">
+
+Các tham số URL này minh họa hợp đồng của dịch vụ ảnh; tên tham số khác nhau theo nhà cung cấp.
+
+```html
+<img
+  src="/media/catalog-v4.webp?w=640&q=75"
+  srcset="/media/catalog-v4.webp?w=640&q=75 640w, /media/catalog-v4.webp?w=1280&q=75 1280w"
+  sizes="(max-width: 640px) 100vw, 640px"
+  width="1280"
+  height="720"
+  alt="Các nhóm khóa học sắp xếp theo lộ trình học"
+/>
+```
+
+Giữ cùng tỷ lệ khung hình giữa các biến thể độ phân giải và để layout CSS thực tế khớp với `sizes`.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Biến đổi kích thước và encoding, không chỉ vị trí phân phối.
+- Dùng một tập biến thể hữu ích có giới hạn.
+- Đưa crop, chất lượng, định dạng vào định danh cache.
+- Bảo vệ ảnh gốc riêng tư và endpoint biến đổi.
+- Đo byte thực nhận và cache miss trên màn hình thật.
+
+## Cân nhắc
+
+| Cách làm               | Ưu điểm                 | Hạn chế                  |
+| ---------------------- | ----------------------- | ------------------------ |
+| Tạo biến thể khi build | Phục vụ dự đoán được    | Thời gian build, lưu trữ |
+| CDN theo yêu cầu       | Kích thước linh hoạt    | Biến đổi lần đầu chậm    |
+| Cache ở edge           | Tái dùng gần người dùng | Chính sách cache         |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao ảnh qua CDN vẫn có thể chậm?">
+
+Ảnh có thể chứa nhiều pixel hơn hẳn ô hiển thị cần, dùng đường encode tốn kém hoặc trượt cache ảnh đã biến đổi.
+Kiểm tra URL được chọn, kích thước truyền, độ trễ biến đổi và thời điểm phát hiện thay vì cho rằng vị trí là yếu tố duy nhất.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao cần giới hạn kích thước ảnh được yêu cầu?">
+
+Kích thước tùy ý tạo ra rất nhiều biến thể riêng và có thể tiêu tốn CPU biến đổi cùng dung lượng cache.
+Dùng danh sách chiều rộng cho phép, giới hạn kích thước và giới hạn nguồn, kèm URL ký hoặc phân quyền khi chính sách tài nguyên yêu cầu.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Thay ảnh an toàn bằng cách nào?">
+
+Đánh phiên bản định danh tài nguyên hoặc áp dụng chính sách invalidation có chủ đích cho ảnh gốc, biến thể đã biến đổi và cache phân phối.
+Tránh cache immutable lâu dài trên URL mà nội dung ảnh có thể thay đổi bất ngờ.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Dịch vụ ảnh lấy ảnh nguồn, áp dụng một phép biến đổi được cho phép và cache biểu diễn kết quả để tái dùng.
+Trình duyệt vẫn cần ứng viên phù hợp và thông tin layout để chọn tài nguyên hiệu quả.
+Đàm phán định dạng dựa trên header request cần biến thể cache khớp với biểu diễn đã đàm phán.
+
+### Trường hợp biên
+
+- Lần biến đổi đầu có thể thêm độ trễ trước byte đầu tiên dù các lần cache hit sau đó nhanh.
+- Ảnh riêng tư cần kiểm soát truy cập không thể bị vượt qua bằng URL biến đổi công khai.
+- Giữ hướng ảnh, độ trong suốt và điểm lấy nét quan trọng không kém kích thước pixel danh nghĩa.
+
+### Lỗi thường gặp
+
+- Tạo một chiều rộng riêng cho mỗi thay đổi viewport rất nhỏ.
+- Cache định dạng đã đàm phán mà không phân biệt các biểu diễn không tương thích.
+- Cho phép dịch vụ tải URL nguồn tùy ý không đáng tin.
+
+### Tài liệu tham khảo
+
+- [Image CDN trên web.dev](https://web.dev/articles/image-cdns)
+- [Ảnh responsive trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images)
+- [HTTP caching trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)
+
+</DeepDive>

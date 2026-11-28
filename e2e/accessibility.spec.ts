@@ -19,6 +19,19 @@ const paths = [
   '/topics/normalized-state',
   '/vi/topics/normalized-state',
   '/vi/topics/flux-architecture',
+  '/vi/topics/authentication',
+  '/vi/topics/render-props',
+  '/vi/topics/retries',
+  '/vi/topics/race-conditions',
+  '/vi/topics/offline-usage',
+  '/vi/topics/debouncing-and-throttling',
+  '/vi/topics/loading-sequence',
+  '/vi/topics/list-virtualization',
+  '/vi/topics/core-web-vitals',
+  '/vi/topics/visual-accessibility',
+  '/vi/topics/right-to-left',
+  '/vi/topics/csp',
+  '/vi/sections/i18n',
 ];
 
 for (const theme of ['light', 'dark']) {

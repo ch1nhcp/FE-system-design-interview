@@ -23,8 +23,8 @@ const TOPICS = [
   { slug: 'core-web-vitals', label: 'Core Web Vitals', visual: 'Code' },
 ] as const;
 
-async function finishTimeline(panel: Locator) {
-  const next = panel.getByRole('button', { name: 'Next step', exact: true });
+async function finishTimeline(panel: Locator, label = 'Next step') {
+  const next = panel.getByRole('button', { name: label, exact: true });
   for (let step = 0; step < 40 && !(await next.isDisabled()); step++) await next.click();
   await expect(next).toBeDisabled();
 }
@@ -41,7 +41,7 @@ test.describe('performance batch', () => {
   test.use({ reducedMotion: 'reduce' });
 
   for (const topic of TOPICS) {
-    test(`reads ${topic.slug} and its English fallback`, async ({ page, isMobile }) => {
+    test(`reads ${topic.slug} in both languages`, async ({ page, isMobile }) => {
       if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/sections/performance');
       const main = page.getByRole('main');
@@ -68,8 +68,8 @@ test.describe('performance batch', () => {
       await page.getByText('Deep dive', { exact: true }).click();
       await expect(page.getByRole('heading', { name: 'References', exact: true })).toBeVisible();
       await page.goto(`/vi/topics/${topic.slug}`);
-      await expect(page.getByRole('note')).toBeVisible();
-      await expect(page.locator('[lang="en"]').getByRole('heading', { name: 'TL;DR', exact: true })).toBeVisible();
+      await expect(page.getByRole('note')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Tóm tắt', exact: true })).toBeVisible();
     });
   }
 
@@ -128,4 +128,21 @@ test.describe('performance batch', () => {
     await expect(header.getByRole('link', { name: 'Networking techniques', exact: true })).toBeVisible();
     await expect(header.getByRole('link', { name: 'Performance', exact: true })).toBeVisible();
   });
+
+  for (const sample of [
+    { slug: 'debouncing-and-throttling', label: 'Lần xử lý', value: '2', initial: '0' },
+    { slug: 'loading-sequence', label: 'Hiện nội dung', value: '900 ms', initial: '…' },
+    { slug: 'list-virtualization', label: 'Hàng được mount', value: '7', initial: '7' },
+  ]) {
+    test(`steps and restarts the Vietnamese ${sample.slug} animation`, async ({ page }) => {
+      await page.goto(`/vi/topics/${sample.slug}`);
+      const panel = page.getByRole('region', { name: 'Hình minh hoạ', exact: true });
+      await expect(panel.getByRole('button', { name: 'Phát', exact: true })).toBeVisible();
+      await finishTimeline(panel, 'Bước tiếp');
+      await expect(stat(panel, sample.label)).toHaveText(sample.value);
+      await panel.getByRole('button', { name: 'Phát lại từ đầu', exact: true }).click();
+      await expect(panel.getByRole('button', { name: 'Bước trước', exact: true })).toBeDisabled();
+      await expect(stat(panel, sample.label)).toHaveText(sample.initial);
+    });
+  }
 });

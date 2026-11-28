@@ -47,12 +47,16 @@ See [`.env.example`](./.env.example) for the validated variables.
 ## Production build
 
 Set `SITE_URL` to the actual canonical origin, without a path, query or credentials.
-Production builds fail when it is missing or invalid.
+Production builds fail when no valid canonical origin is available.
 
 ```bash
 SITE_URL=https://your-domain.example pnpm build
 SITE_URL=https://your-domain.example pnpm start
 ```
+
+On Vercel, an unset `SITE_URL` uses the managed `VERCEL_PROJECT_PRODUCTION_URL` with HTTPS, including preview builds.
+An explicit `SITE_URL` takes precedence; outside Vercel it remains required for production.
+The managed hostname passes the same origin validation as an explicit URL.
 
 The origin is baked into static metadata, sitemap entries, JSON-LD and share image URLs.
 Changing it requires a rebuild.

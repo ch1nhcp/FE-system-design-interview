@@ -23,7 +23,7 @@ export const getStudyCatalog = cache(async (locale: Locale) => {
         title: t.markup(topic, topicLabelMarkup),
         description: content.page.data.description,
         sections: getTopicSections(topic).map(({ slug }) => slug),
-        contentLanguage: content.isFallback ? 'en' : locale,
+        contentLanguage: locale,
         cards,
         searchText: [
           ...structure.headings.map(({ content }) => content),

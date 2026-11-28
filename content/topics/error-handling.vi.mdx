@@ -1,0 +1,119 @@
+---
+description: Chọn phản hồi hiển thị, retry an toàn hoặc khôi phục âm thầm theo tác động của lỗi lên tác vụ, với chủ sở hữu rõ ràng và giữ lại đầu vào.
+visual: diagram
+related: [ui-states, retries, timeouts, optimistic-updates, authentication]
+---
+
+## Tóm tắt
+
+Xử lý lỗi theo tác động của nó lên tác vụ của người dùng.
+Giữ đầu vào, giải thích cách khôi phục; chỉ retry khi lặp lại an toàn.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Chọn cách phản hồi lỗi" steps={[
+  { title: 'Xác định thao tác lỗi', note: 'Validation, phân quyền, truyền tải hay lỗi dịch vụ' },
+  { title: 'Đánh giá kết quả tác vụ', note: 'Thiếu phản hồi không chứng minh lần ghi đã thất bại' },
+  { title: 'Chọn cách khôi phục an toàn', note: 'Giữ đầu vào, đối soát state hoặc retry có giới hạn' },
+  { title: 'Phản hồi tương xứng', note: 'Dùng thông báo cục bộ hoặc boundary khớp tác vụ bị ảnh hưởng' },
+]} highlight={2} />
+</VisualTab>
+<VisualTab kind="code">
+
+Fetch reject khi lỗi truyền tải, nhưng phản hồi HTTP lỗi vẫn cần kiểm tra status tường minh.
+
+```ts
+type ReadOutcome = { kind: 'ready'; title: string } | { kind: 'not-found' } | { kind: 'failed' };
+
+async function readLessonTitle(id: string, signal: AbortSignal): Promise<ReadOutcome> {
+  try {
+    const response = await fetch(`/api/lessons/${encodeURIComponent(id)}/title`, { signal });
+    if (response.status === 404) return { kind: 'not-found' };
+    if (!response.ok) return { kind: 'failed' };
+    const title = await response.text();
+    return { kind: 'ready', title };
+  } catch (error) {
+    if (signal.aborted) throw error;
+    return { kind: 'failed' };
+  }
+}
+```
+
+Bên gọi chịu trách nhiệm hủy và hiển thị; adapter API production nên phân biệt phân quyền, rate limit và kết quả nghiệp vụ khác khi chúng làm đổi cách khôi phục.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Xác định tác vụ bị lỗi và giữ đầu vào người dùng.
+- Chọn phản hồi gần thao tác bị ảnh hưởng.
+- Coi timeout của lần ghi là có thể chưa rõ kết quả.
+- Retry có giới hạn và hợp đồng thao tác an toàn.
+- Không đưa chẩn đoán kỹ thuật vào thông báo người dùng.
+
+## Cân nhắc
+
+| Phản hồi          | Ưu điểm          | Hạn chế           |
+| ----------------- | ---------------- | ----------------- |
+| Retry âm thầm     | Ít gián đoạn     | Có thể giấu trễ   |
+| Lỗi tại chỗ       | Khôi phục cục bộ | Cần chủ sở hữu    |
+| Boundary cả trang | Lỗi rõ ràng      | Thay mất ngữ cảnh |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Khi nào lỗi có thể ẩn với người dùng?">
+
+Khi lần khôi phục có giới hạn thành công mà không đổi kết quả tác vụ hay cần người dùng quyết định, như lỗi telemetry không thiết yếu.
+Không âm thầm bỏ một lần lưu thất bại hoặc giấu lỗi làm thay đổi độ tin cậy của màn hình.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Retry lần lưu sau timeout có an toàn không?">
+
+Server có thể đã lưu xong dù phản hồi không tới.
+Dùng hợp đồng idempotency hoặc đối soát kết quả thao tác trước khi lặp lại lần ghi có thể tạo tác dụng phụ trùng lặp.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Điều gì làm thông báo lỗi có thể hành động được?">
+
+Nó chỉ ra điều chưa hoàn tất, giữ đầu vào liên quan và cho người dùng biết họ có thể làm gì tiếp.
+Chỉ đưa retry khi hữu ích, hoặc hướng tới cách khôi phục khác như sửa một ô, đăng nhập hay liên hệ hỗ trợ kèm mã tham chiếu an toàn.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Tách việc phát hiện lỗi ở ranh giới API khỏi quyết định khôi phục sản phẩm trong tác vụ sở hữu tương tác.
+Bị validation từ chối, dịch vụ không khả dụng và phiên hết hạn là các kết quả khác nhau dù ban đầu đều trông như request không thành công.
+Giao một chủ sở hữu hiển thị để một lỗi không đồng thời tạo lỗi tại chỗ, toast và modal.
+
+### Chi tiết thiết kế
+
+Dùng error boundary cho các lỗi render mà nó bắt được, và xử lý tường minh lỗi của request bất đồng bộ và event handler.
+Tránh lộ thông báo server thô, stack trace hay bí mật trong văn bản cho người dùng; giữ ngữ cảnh chẩn đoán trong telemetry được bảo vệ phù hợp.
+Việc hủy do điều hướng hoặc công việc đã bị thay thế thường không nên hiện thành lỗi ứng dụng.
+
+### Trường hợp biên
+
+- Lỗi khi tải lần đầu cần giao diện khác với lỗi làm mới khi đã có dữ liệu hữu ích.
+- Mọi client retry cùng lúc có thể khuếch đại sự cố; dùng backoff, jitter và ngân sách retry khi phù hợp.
+- Lỗi của một ô cần quan hệ lập trình với ô đó, không chỉ viền đỏ hay toast thoáng qua.
+
+### Lỗi thường gặp
+
+- Coi mọi phản hồi khác 200 là cùng một lỗi.
+- Xóa form trước khi lần ghi được xác nhận.
+- Lặp lại một mutation có thể đã hoàn tất mà không kiểm tra định danh thao tác.
+
+### Tài liệu tham khảo
+
+- [MDN: dùng Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [Hướng dẫn thông báo trong form của WAI](https://www.w3.org/WAI/tutorials/forms/notifications/)
+- [Tham khảo error boundary của React](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)
+- [Ngữ nghĩa idempotency của HTTP](https://www.rfc-editor.org/rfc/rfc9110.html#name-idempotent-methods)
+
+</DeepDive>

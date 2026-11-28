@@ -1,0 +1,110 @@
+---
+description: Thể hiện cấu trúc document bằng cấp heading có ý nghĩa, độc lập với cách trình bày hình ảnh.
+visual: code
+related: [semantic-markup, wai-aria, title-and-meta, keyboard-interactions]
+---
+
+## Tóm tắt
+
+Heading mô tả cách trang tổ chức và cho phép điều hướng theo phần.
+Chọn cấp theo thứ bậc nội dung; cỡ chữ do CSS điều khiển riêng.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+```html
+<main>
+  <h1>Hướng dẫn ôn system design</h1>
+  <section aria-labelledby="images-heading">
+    <h2 id="images-heading">Hình ảnh</h2>
+    <h3>Chọn định dạng</h3>
+    <p>So sánh độ trung thực, kích thước và yêu cầu phân phối.</p>
+    <h3>Phân phối responsive</h3>
+    <p>Mô tả ô hiển thị và cung cấp ứng viên hữu ích.</p>
+  </section>
+  <section aria-labelledby="accessibility-heading">
+    <h2 id="accessibility-heading">Khả năng truy cập</h2>
+    <p>Kiểm tra ngữ nghĩa, hành vi bàn phím và focus.</p>
+  </section>
+</main>
+```
+
+Các phần h2 này ngang hàng; các chủ đề h3 thuộc phần Hình ảnh.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Cấu trúc heading của document" steps={[
+  { title: 'Chủ đề trang', note: 'Một heading cấp cao nhất hữu ích' },
+  { title: 'Các phần ngang hàng', note: 'Phần liên quan dùng cùng cấp' },
+  { title: 'Chủ đề lồng nhau', note: 'Chủ đề con dùng cấp phù hợp tiếp theo' },
+  { title: 'Trình bày độc lập', note: 'Typography CSS không quyết định thứ bậc' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Dùng heading thật cho các phần có ý nghĩa.
+- Chọn cấp theo cấu trúc, không theo cỡ chữ mong muốn.
+- Giữ các phần ngang hàng ở cùng cấp.
+- Ưu tiên chủ đề trang rõ ràng và lồng nhau hợp lý.
+- Cho cấp heading tái sử dụng khớp ngữ cảnh nhúng.
+
+## Cân nhắc
+
+| Lựa chọn            | Ưu điểm            | Hạn chế              |
+| ------------------- | ------------------ | -------------------- |
+| Heading native      | Điều hướng hữu ích | Kỷ luật cấu trúc     |
+| Component linh hoạt | Hợp nhiều trang    | Hợp đồng với bên gọi |
+| Tiêu đề chỉ để nhìn | Tự do styling      | Thiếu ngữ nghĩa      |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao không style một div làm tiêu đề phần?">
+
+Hình thức một mình không công bố heading cho người đọc dùng điều hướng theo heading hoặc accessibility tree.
+Dùng phần tử heading ở đúng cấp, rồi style cho khớp thiết kế.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Card tái sử dụng có nên luôn render h2 không?">
+
+Không, nếu cùng card có thể xuất hiện dưới heading ở các cấp lồng nhau khác nhau.
+Công bố hợp đồng rõ về cấp hoặc slot tiêu đề và để bên dùng chịu trách nhiệm đặt nó vào cấu trúc document hợp lý.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Phần tử section có sửa được cấp heading sai không?">
+
+Đừng dựa vào lớp bọc section để diễn giải lại một tập heading thành dàn ý tự động hữu ích.
+Chọn tường minh cấp heading dự định và kiểm tra cấu trúc document thu được.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Phần tử heading công bố nhãn và cấp của từng phần để công nghệ hỗ trợ dùng cho điều hướng và định hướng.
+Một heading chính rõ ràng theo sau là các phần lồng nhau hợp lý là mặc định thực tế cho trang nội dung.
+Đây là quyết định về cấu trúc document, không phải lời hứa rằng một số lượng heading nhất định bảo đảm thứ hạng tìm kiếm.
+
+### Trường hợp biên
+
+- Chuyển từ phần con h3 về một phần h2 ngang hàng là cách kết thúc lồng nhau bình thường.
+- Tiêu đề widget lặp lại vẫn cần dễ hiểu trong ngữ cảnh xung quanh.
+- Heading chỉ ẩn về mặt hình ảnh vẫn có thể hữu ích nếu nó đặt nhãn cho nội dung thật và vẫn có cho công nghệ hỗ trợ.
+
+### Lỗi thường gặp
+
+- Chọn h4 vì cỡ chữ mặc định trông vừa mắt.
+- Thêm heading cho mọi nhãn in đậm, kể cả nhãn không mở đầu một phần.
+- Cho rằng thẻ section lồng nhau sửa được một tập cấp heading khó hiểu.
+
+### Tài liệu tham khảo
+
+- [Hướng dẫn heading của WAI](https://www.w3.org/WAI/tutorials/page-structure/headings/)
+- [Phần tử heading HTML trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/Heading_Elements)
+- [Heading và nhãn trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html)
+
+</DeepDive>

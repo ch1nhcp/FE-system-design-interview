@@ -1,0 +1,123 @@
+---
+description: Định dạng ngày, số và tiền tệ từ locale và ngữ nghĩa nghiệp vụ tường minh, đồng thời tách lưu trữ, múi giờ và cách hiển thị.
+visual: code
+related: [template-strings, lang-and-hreflang, long-strings]
+---
+
+## Tóm tắt
+
+Lưu giá trị nghiệp vụ độc lập với cách hiển thị đã bản địa hóa.
+Định dạng theo locale, tiền tệ, múi giờ tường minh; đừng đoán từ dấu câu.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Locale, tiền tệ và múi giờ là các lựa chọn riêng trong hợp đồng hiển thị.
+
+```ts
+const price = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND',
+}).format(120000);
+
+const appointment = new Intl.DateTimeFormat('vi-VN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Ho_Chi_Minh',
+}).format(new Date('2026-10-20T09:00:00Z'));
+```
+
+Ngày này đại diện cho một thời điểm; ngày sinh hay hạn chót chỉ theo lịch có thể cần mô hình nghiệp vụ khác.
+Định dạng Intl không phải bộ parse chung cho đầu vào bản địa hóa của người dùng.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Từ giá trị tới cách hiển thị bản địa hóa" steps={[
+  {
+    "title": "Mô hình hóa giá trị nghiệp vụ",
+    "note": "Tách thời điểm, ngày theo lịch và số tiền"
+  },
+  {
+    "title": "Chọn tùy chọn hiển thị",
+    "note": "Locale, tiền tệ và múi giờ là đầu vào độc lập"
+  },
+  {
+    "title": "Định dạng bằng API được hỗ trợ",
+    "note": "Dùng tùy chọn Intl thay vì tự đặt dấu phân cách"
+  },
+  {
+    "title": "Kiểm tra lưu trữ và hydration",
+    "note": "Giữ giá trị đã serialize và hiển thị ban đầu nhất quán"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Tách giá trị lưu trữ khỏi chuỗi đã định dạng.
+- Chọn múi giờ tường minh khi nó quan trọng.
+- Chọn tiền tệ theo nghiệp vụ, không theo ngôn ngữ.
+- Dùng chính sách độ chính xác tiền có chủ đích.
+- Kiểm thử khác biệt locale và đầu ra hydration.
+
+## Cân nhắc
+
+| Cách làm       | Ưu điểm            | Hạn chế              |
+| -------------- | ------------------ | -------------------- |
+| Định dạng Intl | Quy ước của locale | Không phải bộ parse  |
+| Thời điểm UTC  | Mốc không mơ hồ    | Cần múi giờ hiển thị |
+| Ngày theo lịch | Giữ ý định về ngày | Phép tính khác       |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Locale có quyết định tiền tệ không?">
+
+Không: tùy chọn ngôn ngữ và vùng không xác định tiền tệ của một giao dịch thật.
+Lấy tiền tệ từ nghiệp vụ và locale từ tùy chọn hiển thị.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao cùng timestamp có thể hiện ngày khác nhau?">
+
+Một thời điểm có thể rơi vào các ngày lịch khác nhau ở các múi giờ khác nhau.
+Chỉ định múi giờ hiển thị dự định và phân biệt thời điểm với giá trị chỉ có ngày trước khi định dạng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có lưu giá đã định dạng làm giá trị gốc được không?">
+
+Làm vậy mất sự tách bạch rõ ràng giữa số tiền, tiền tệ và cách trình bày.
+Dùng biểu diễn số tiền chính xác phù hợp và chính sách làm tròn, rồi định dạng để hiển thị tại ranh giới.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Bộ định dạng Intl áp dữ liệu locale lên giá trị có cấu trúc và tùy chọn mà không định nghĩa lại ý nghĩa nghiệp vụ bên dưới.
+Với tiền, chọn đơn vị nhỏ nhất dạng số nguyên hoặc biểu diễn thập phân phù hợp theo tiền tệ và yêu cầu tính toán.
+Với thời gian, quyết định giá trị là thời điểm, giờ hẹn theo giờ địa phương hay ngày theo lịch trước khi chọn cách serialize và định dạng.
+Môi trường server và trình duyệt có thể khác mặc định locale, múi giờ hoặc dữ liệu locale được hỗ trợ, nên hãy làm hợp đồng render ban đầu tường minh.
+Dùng formatToParts khi layout tùy chỉnh cần các mảnh có ngữ nghĩa thay vì tách chuỗi đã định dạng theo dấu câu giả định.
+
+### Trường hợp biên
+
+- Đơn vị nhỏ của tiền tệ khác nhau; giả định mọi tiền tệ đều có đúng hai chữ số thập phân là sai, như VND không có phần lẻ.
+- Chuyển đổi giờ mùa hè có thể làm giờ hẹn theo giờ địa phương bị mơ hồ hoặc không tồn tại.
+- Đầu ra bản địa hóa có thể chứa dấu cách không ngắt hoặc chữ số khác, nên giả định chuỗi chính xác cần cẩn thận.
+
+### Lỗi thường gặp
+
+- Suy ra tiền tệ từ ngôn ngữ giao diện.
+- Parse mọi số đã định dạng bằng cách xóa dấu phẩy.
+- Để múi giờ mặc định của server và trình duyệt âm thầm khác nhau.
+
+### Tài liệu tham khảo
+
+- [Intl.NumberFormat trên MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat)
+- [Intl.DateTimeFormat trên MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat)
+- [formatToParts trên MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/formatToParts)
+
+</DeepDive>

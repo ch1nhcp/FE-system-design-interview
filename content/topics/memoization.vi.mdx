@@ -1,0 +1,115 @@
+---
+description: Dùng lại tính toán hoặc công việc render khi đầu vào không đổi, theo bằng chứng đo production.
+visual: code
+related: [normalized-state, render-props, memory-leaks, core-web-vitals]
+---
+
+## Tóm tắt
+
+Memoization dùng lại công việc khi đầu vào liên quan không đổi.
+Áp dụng cho chi phí lặp đã đo, với dependency đúng và vòng đời cache có giới hạn.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Memoization thủ công hữu ích khi đo được bộ lọc tốn kém và đầu vào ổn định.
+
+```tsx
+import { useMemo } from 'react';
+
+type Product = { id: string; name: string };
+
+export function ProductList({ products, query }: { products: readonly Product[]; query: string }) {
+  const matching = useMemo(() => {
+    const normalized = query.toLocaleLowerCase('en');
+    return products.filter((product) => product.name.toLocaleLowerCase('en').includes(normalized));
+  }, [products, query]);
+
+  return (
+    <ul>
+      {matching.map((product) => (
+        <li key={product.id}>{product.name}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+React Compiler khi bật có thể tự động hóa phần lớn việc này; đo trước khi thêm lớp thủ công.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Tính toán có memoization" steps={[
+  { title: 'Theo dõi đầu vào', note: 'Bao gồm mọi giá trị ảnh hưởng kết quả' },
+  { title: 'So với đầu vào đã cache', note: 'Danh tính tham chiếu quan trọng với object' },
+  { title: 'Dùng lại hoặc tính', note: 'Cache hit chỉ bỏ công việc trong phạm vi cache' },
+  { title: 'Kiểm tra lợi ích', note: 'Tính chi phí so sánh và bộ nhớ giữ lại' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Memoize chi phí lặp đã đo, không mọi biểu thức.
+- Dependency đầy đủ, tính toán thuần.
+- Tham chiếu ổn định giúp cache hit; state vẫn cập nhật.
+- Cache là tối ưu, không bảo đảm tính đúng.
+
+## Cân nhắc
+
+| Ưu điểm                 | Hạn chế         |
+| ----------------------- | --------------- |
+| Bỏ tính toán lặp        | Chi phí so sánh |
+| Dùng lại đầu vào render | Giữ bộ nhớ      |
+| Giúp cập nhật nặng      | Sai dependency  |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="useMemo có làm render đầu nhanh hơn không?">
+
+Nó vẫn tính ở lần render đầu, nên cơ hội chính là tránh việc lặp về sau.
+Nếu lần đầu tốn kém, giảm việc, đưa khỏi critical path hoặc dùng thuật toán phù hợp hơn.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao memoization liên tục cache miss?">
+
+Cha có thể tạo array, object hoặc function mới mỗi render dù nội dung ngữ nghĩa không đổi.
+Lần theo danh tính và chi phí thật trước khi ổn định đầu vào; render rẻ có thể đơn giản hơn duy trì thêm cache.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="memo có chặn mọi render component không?">
+
+Không: component vẫn render khi state riêng hoặc context được dùng thay đổi.
+Hàm so sánh riêng phải xét mọi prop ảnh hưởng hành vi, gồm callback, nếu không có thể giữ hành vi cũ.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Ranh giới memoization gắn đầu vào trước với kết quả tái sử dụng rồi so đầu vào sau với chúng.
+Cache tính toán và cache component React phục vụ ranh giới khác nhau; React Compiler có thể tự suy ra nhiều tối ưu tương tự.
+Profile tương tác gần production vì chẩn đoán development có thể render thêm.
+
+### Trường hợp biên
+
+- Mutate object đang được tham chiếu có thể khiến cache trông không đổi dù nội dung đã đổi.
+- Map memoization tổng quát không giới hạn có thể giữ dữ liệu lâu sau khi hết hữu ích.
+- Chỉ cache array đã lọc không bỏ chi phí render tập kết quả lớn đang hiển thị.
+
+### Lỗi thường gặp
+
+- Bỏ dependency để ép cache hit.
+- Thêm deep comparison tốn hơn công việc tránh được.
+- Dựa vào việc kết quả memoization luôn tồn tại để bảo đảm tính đúng ứng dụng.
+
+### Tài liệu tham khảo
+
+- [useMemo của React](https://react.dev/reference/react/useMemo)
+- [memo của React](https://react.dev/reference/react/memo)
+- [Giới thiệu React Compiler](https://react.dev/learn/react-compiler/introduction)
+
+</DeepDive>

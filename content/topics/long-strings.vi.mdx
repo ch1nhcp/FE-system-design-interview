@@ -1,0 +1,127 @@
+---
+description: Giữ tên dài, URL và văn bản đã dịch dễ đọc mà không phá layout hay âm thầm giấu thông tin cần để hoàn thành tác vụ.
+visual: code
+related: [mobile-friendliness, visual-accessibility, right-to-left, template-strings]
+---
+
+## Tóm tắt
+
+Cho container co lại và nội dung xuống dòng trước khi chọn cắt bớt.
+Giữ giá trị đầy đủ khi tên hoặc định danh quan trọng với tác vụ.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Cột linh hoạt có thể co lại, và giá trị liền không dấu cách có thể xuống dòng mà không bị giấu nội dung.
+
+```html
+<div class="document-row">
+  <a class="document-name" href="/documents/42"> ghi_chu_phong_van_system_design_frontend_cho_ca_nhom.pdf </a>
+  <button type="button">Tải xuống</button>
+</div>
+```
+
+```css
+.document-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+.document-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 24rem) {
+  .document-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+```
+
+Kiểm thử với nhãn đã dịch thật và giá trị đối nghịch, gồm cả từ dài không có dấu cách.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Chọn chính sách văn bản dài" steps={[
+  { title: 'Xác định nhu cầu thông tin', note: 'Tên, định danh và đoạn văn có tác vụ đọc khác nhau' },
+  { title: 'Cho layout co lại', note: 'Kiểm tra kích thước tối thiểu của grid và flex' },
+  { title: 'Chọn xuống dòng hay disclosure', note: 'Giữ giá trị thiết yếu tới được mà không cần hover' },
+  { title: 'Kiểm tra cách trình bày khác', note: 'Thử bản dịch, zoom, màn hình hẹp và sao chép' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Kiểm thử từ dài lẫn đoạn văn dài.
+- Cho phần tử con flex và grid co lại khi cần.
+- Ưu tiên xuống dòng cho thông tin thiết yếu.
+- Có cách xem đầy đủ dùng được nếu cắt bớt.
+- Kiểm thử zoom, bản dịch, hướng chữ và sao chép.
+
+## Cân nhắc
+
+| Chính sách  | Ưu điểm        | Hạn chế            |
+| ----------- | -------------- | ------------------ |
+| Xuống dòng  | Đủ văn bản     | Chiều cao thay đổi |
+| Dấu ba chấm | Lướt gọn       | Giấu chi tiết      |
+| Disclosure  | Người đọc chọn | Thêm thao tác      |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao item flex hay grid vẫn tràn dù đã xuống dòng?">
+
+Kích thước tối thiểu tự động của nó có thể ngăn item chứa co đủ nhỏ để việc xuống dòng có tác dụng.
+Kiểm tra phần tử con và track liên quan, dùng giá trị tối thiểu có chủ đích như min-inline-size: 0 hoặc minmax(0, 1fr) khi khớp layout.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Tooltip title có đủ cho nội dung bị cắt?">
+
+Không: chỉ phát hiện qua hover và hành vi tooltip của trình duyệt không đáng tin với cảm ứng, bàn phím và công nghệ hỗ trợ.
+Dùng giao diện chi tiết dễ đọc hoặc disclosure thao tác được khi cần giá trị đầy đủ, và kiểm tra cách nó được đặt tên và sao chép.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Ứng dụng có nên cắt chuỗi đã lưu cho vừa card?">
+
+Thường nên giữ giá trị gốc và chọn chính sách hiển thị độc lập.
+Cắt theo ký tự có thể mất hậu tố phân biệt hoặc tách ký tự người dùng nhìn thấy, nên mọi giới hạn độ dài dữ liệu thật cần chính sách nghiệp vụ và Unicode riêng.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Kích thước layout và ngắt dòng phối hợp với nhau: item cần được phép co lại, rồi văn bản cần điểm ngắt phù hợp.
+overflow-wrap: anywhere cho phép ngắt khẩn cấp với chuỗi liền và đưa các điểm ngắt đó vào tính kích thước min-content.
+Nó khác với việc ẩn phần tràn hoặc thay giá trị gốc bằng chuỗi ngắn hơn.
+
+### Chi tiết thiết kế
+
+Dấu ba chấm một dòng cần chiều rộng bị giới hạn, không xuống dòng và xử lý tràn, nhưng công thức hình ảnh đó không định nghĩa cách người dùng lấy thông tin bị thiếu.
+Với định danh, cân nhắc giao diện xem giá trị đầy đủ riêng và hành động sao chép thay vì bỏ phần mở rộng có ý nghĩa hay hậu tố phân biệt.
+Dùng thuộc tính kích thước logic và kiểm thử giá trị hai chiều trong ngữ cảnh đọc thay vì giả định mọi nhãn đều dài ra về bên phải.
+
+### Trường hợp biên
+
+- Gạch nối phụ thuộc ngôn ngữ và từ điển của trình duyệt; đừng giả định nó sẽ tách mọi tên sản phẩm.
+- Cột hành động hẹp có thể chứa nhãn nút đã dịch dài bất ngờ.
+- Code và dữ liệu thực sự hai chiều có thể cần vùng cuộn ngang có nhãn, tới được bằng bàn phím thay vì ngắt ký tự tùy ý.
+
+### Lỗi thường gặp
+
+- Sửa mọi lỗi tràn bằng cách ẩn văn bản trên toàn cục.
+- Thêm dấu ba chấm cho định danh mà không có cách xem giá trị đầy đủ.
+- Chỉ kiểm thử nội dung tiếng Anh ngắn ở cỡ chữ mặc định.
+
+### Tài liệu tham khảo
+
+- [overflow-wrap trên MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-wrap)
+- [text-overflow trên MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-overflow)
+- [min-width trên MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/min-width)
+- [Reflow trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
+
+</DeepDive>

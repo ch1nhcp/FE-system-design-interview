@@ -1,0 +1,107 @@
+---
+description: Ưu tiên nội dung hữu ích trong viewport ban đầu mà không giả định mọi người có cùng màn hình và layout.
+visual: code
+related: [loading-sequence, image-lazy-loading, responsive-images, core-web-vitals]
+---
+
+## Tóm tắt
+
+Ưu tiên nội dung người dùng cần trước trong viewport ban đầu.
+Ranh giới fold đổi theo thiết bị và layout; kiểm tra critical path trên màn hình đại diện.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Đưa nội dung hữu ích và tài nguyên hero có khả năng cần vào HTML ban đầu.
+
+```html
+<main>
+  <h1>Khóa phỏng vấn front end</h1>
+  <p>Chọn chủ đề và bắt đầu ôn tập.</p>
+  <img src="/course-hero.webp" width="1200" height="600" fetchpriority="high" alt="Chủ đề khóa học và tiến độ ôn tập" />
+  <section aria-labelledby="details-title">
+    <h2 id="details-title">Chi tiết khóa học</h2>
+    <img src="/curriculum.webp" width="900" height="600" loading="lazy" alt="Chương trình học chi tiết" />
+  </section>
+</main>
+```
+
+Ví dụ giả định hero hiện ngay và ảnh thứ hai nằm dưới viewport trong layout mục tiêu.
+Kiểm tra các giả định ở nhiều kích thước.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Ưu tiên viewport ban đầu" steps={[
+  { title: 'Nội dung đầu hữu ích', note: 'Xác định heading, ảnh và tác vụ chính thực tế' },
+  { title: 'Tài nguyên quan trọng sớm', note: 'Làm lộ markup, style và media cần thiết' },
+  { title: 'Hình học ổn định', note: 'Giữ chỗ trong khi tài nguyên hoàn tất' },
+  { title: 'Tăng cường dần', note: 'Tải phần phụ phía dưới mà không chặn tác vụ' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Ưu tiên tác vụ ban đầu, không theo mốc pixel cố định.
+- Tránh lazy-load ảnh LCP có thể cần ngay.
+- Giữ kích thước cho ảnh và nội dung async.
+- Có sớm nội dung, style thiết yếu; trì hoãn phần phụ.
+
+## Cân nhắc
+
+| Cách           | Ưu điểm             | Hạn chế          |
+| -------------- | ------------------- | ---------------- |
+| Ưu tiên        | Nội dung hữu ích    | Phụ thuộc layout |
+| Trì hoãn media | Ít tranh tài nguyên | Tải về sau       |
+| Giữ chỗ        | Hình học ổn định    | Ước lượng cỡ     |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Fold nằm ở đâu?">
+
+Đó là ranh giới viewport ban đầu, thay đổi theo màn hình, zoom, phần giao diện trình duyệt và nội dung.
+Quyết định tải theo layout responsive và điều kiện xem thật thay vì một chiều cao desktop duy nhất.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Ảnh hero có nên lazy-load không?">
+
+Thường không nếu nó hiện ngay và có khả năng là phần tử LCP.
+Làm lộ sớm, chọn nguồn responsive phù hợp và chỉ cân nhắc priority khi có bằng chứng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Nội dung trì hoãn vẫn gây layout shift được không?">
+
+Có: chèn ảnh, banner hoặc embed không giữ chỗ có thể đẩy nội dung người dùng đang đọc.
+Giữ hình học khi có thể và tránh bất ngờ đặt nội dung tới muộn phía trên nội dung đã ổn định.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Phân tích viewport có ý nghĩa đầu tiên và tài nguyên cần để trình bày nội dung hữu ích.
+Tối ưu chuỗi phụ thuộc đó, đồng thời giữ phần còn lại truy cập được qua cuộn và điều hướng thông thường.
+CSS `content-visibility` có thể giảm render ngoài màn hình khi phù hợp, nhưng không phải cơ chế lazy-load mạng tổng quát.
+
+### Trường hợp biên
+
+- Hero dưới fold trên thiết bị này có thể là ảnh đầu tiên nhìn thấy trên thiết bị khác.
+- Đổi font và chuỗi dịch có thể đổi layout dù ảnh đã giữ kích thước.
+- Giấu nội dung dưới khỏi DOM có thể hại tìm kiếm trong trang, khả năng truy cập hoặc máy tìm kiếm phát hiện nội dung.
+
+### Lỗi thường gặp
+
+- Lazy-load mọi ảnh theo cùng quy tắc.
+- Inline toàn bộ CSS và JavaScript dưới danh nghĩa tối ưu critical path.
+- Tối ưu ảnh chụp màn hình nhưng để tương tác đầu bị chặn.
+
+### Tài liệu tham khảo
+
+- [Tối ưu LCP trên web.dev](https://web.dev/articles/optimize-lcp)
+- [Tối ưu CLS trên web.dev](https://web.dev/articles/optimize-cls)
+- [content-visibility trên MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility)
+
+</DeepDive>

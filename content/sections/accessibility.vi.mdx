@@ -1,0 +1,34 @@
+## Xây tác vụ thao tác được
+
+Bắt đầu từ cấu trúc nội dung và control native của tác vụ, rồi kiểm tra cách mọi người điều hướng, hiểu và hoàn thành nó.
+Hành vi bàn phím, ngữ nghĩa được công bố, heading của document, focus và cách trình bày hình ảnh cần khớp nhau.
+
+| Mối quan tâm       | Điểm xuất phát                                        | Cần kiểm tra                                               |
+| ------------------ | ----------------------------------------------------- | ---------------------------------------------------------- |
+| Tương tác bàn phím | Control native và mẫu widget đã có                    | Tới được, kích hoạt như mong đợi và có đường thoát         |
+| WAI-ARIA           | Ngữ nghĩa native chính xác kèm phần bổ sung cần thiết | Tên, role, trạng thái và quan hệ đã tính toán              |
+| Thứ bậc heading    | Cấp dựa trên cấu trúc nội dung                        | Chủ đề trang, phần ngang hàng và phần lồng nhau hữu ích    |
+| Quản lý focus      | Thứ tự DOM hợp lý và đổi ngữ cảnh có chủ đích         | Focus hiển thị, hành vi modal và đích trả về               |
+| Truy cập thị giác  | Layout dễ đọc với độ tương phản phù hợp               | Theme, lỗi, phóng to, reflow và tín hiệu không dựa vào màu |
+
+## Điều phối trạng thái động
+
+Mở dialog làm đổi ngữ cảnh tương tác, nên hãy cho nó tên có ý nghĩa, đích focus ban đầu phù hợp và đường đóng, trả về đáng tin cậy.
+Thuộc tính ARIA modal tự nó không triển khai inert hay giữ focus bàn phím.
+Sau khi xóa hoặc điều hướng, chọn chiến lược định hướng hợp lý thay vì để focus trên nội dung không còn tồn tại.
+
+Cập nhật nền định kỳ thường cần phản hồi trạng thái liên quan hơn là ép di chuyển focus.
+Thông báo lỗi nên chỉ ra vấn đề, gắn với control bị ảnh hưởng và giải thích cách người dùng khắc phục.
+
+## Thu thập nhiều loại bằng chứng
+
+| Phương pháp                      | Hữu ích cho                                  | Giới hạn                                                    |
+| -------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| Kiểm tra tự động                 | Phát hiện nhiều vi phạm cấu trúc và quy tắc  | Không chứng minh mọi tương tác hay văn bản thay thế hữu ích |
+| Tác vụ chỉ dùng bàn phím         | Thứ tự, kích hoạt, focus và khôi phục        | Không xác lập chất lượng thông báo của screen reader        |
+| Xem accessibility tree           | Tên, role và trạng thái đã tính toán         | Vẫn cần thử tác vụ thật với công nghệ hỗ trợ                |
+| Phóng to và chế độ hiển thị khác | Reflow, cắt chữ và trạng thái nhận biết được | Một viewport hay một theme không phải độ phủ đầy đủ         |
+| Công nghệ hỗ trợ đại diện        | Điều hướng và hiểu tác vụ                    | Tổ hợp trình duyệt/thiết bị có thể khác nhau                |
+
+Coi khả năng truy cập là một phần hợp đồng của component và nội dung, gồm trạng thái loading, rỗng, lỗi và thành công.
+Dùng tiêu chí WCAG và mẫu của nền tảng làm tham chiếu trong khi kiểm chứng tác vụ thật với con người và công cụ đại diện.

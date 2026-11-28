@@ -1,0 +1,37 @@
+## Chẩn đoán trước khi chọn
+
+Bắt đầu từ vấn đề người dùng nhìn thấy và trace gần production, không từ tối ưu yêu thích.
+Tách phát hiện, truyền tài nguyên khỏi thực thi JavaScript, render, giữ bộ nhớ và thời điểm phản hồi tương tác.
+
+| Nút thắt                     | Kỹ thuật có thể dùng                             | Cần kiểm tra                                            |
+| ---------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
+| JavaScript ban đầu quá nhiều | Code splitting, tree shaking                     | Việc khởi động và độ trễ lần đầu dùng phần trì hoãn     |
+| Truyền văn bản lớn           | Compression                                      | Byte encode, CPU và biến thể cache đúng                 |
+| Tài nguyên quan trọng muộn   | Thứ tự tải, preload, ưu tiên viewport đầu        | Độ trễ phát hiện và hiển thị, không chỉ tải xuống       |
+| Cập nhật tốn kém lặp lại     | Memoization, debounce/throttle, DOM batching     | Cache hit, giá trị giữ lại và độ trễ tương tác          |
+| Collection mount lớn         | List virtualization                              | Cửa sổ, hình học, focus và state mục                    |
+| Layout hoặc paint lặp        | Lập lịch đọc, ghi và thuộc tính thị giác phù hợp | Forced layout, vùng paint và chi phí layer              |
+| Tăng trưởng sau dùng lặp     | Cleanup vòng đời bộ nhớ                          | Đường giữ object sau khi chủ sở hữu kết thúc            |
+| Thiết bị hoặc mạng hạn chế   | Adaptive loading                                 | Nền hữu ích, lựa chọn người dùng và tín hiệu không biết |
+
+## Chọn ranh giới
+
+Code splitting trì hoãn code được giữ; tree shaking bỏ code chứng minh là không dùng; compression encode byte được giữ để truyền.
+Không cách nào tự loại chi phí thực thi và render tính năng người dùng cuối cùng vẫn mở.
+
+Debounce và throttle kiểm soát thời điểm thực thi; DOM batching kiểm soát lịch đọc và ghi liên quan.
+Memoization bỏ việc lặp khi đầu vào ổn định; virtualization giới hạn UI được mount thay vì toàn bộ cache dữ liệu.
+Optimistic updates đã có trong Networking giúp giảm độ trễ ghi cảm nhận nhưng vẫn cần đối soát và quy tắc đồng thời server.
+
+## Đo kết quả
+
+| Bằng chứng             | Dùng cho                                | Giới hạn                               |
+| ---------------------- | --------------------------------------- | -------------------------------------- |
+| LCP, INP, CLS thực địa | Phân bố trải nghiệm người dùng thật     | Cần dữ liệu đại diện và xử lý vòng đời |
+| Network waterfall      | Phát hiện, phụ thuộc và truyền          | Không giải thích mọi việc main thread  |
+| Performance trace      | Task, layout, paint, phản hồi tương tác | Đại diện thiết bị và kịch bản đã ghi   |
+| Phân tích bundle       | Cấu trúc module và ranh giới chunk      | Byte không tự dự báo độ đáp ứng        |
+| Heap snapshot          | Object bị giữ và chủ sở hữu             | Cấp phát tạm chưa chắc là leak         |
+
+So cùng luồng sử dụng dưới hạn chế thực tế, gồm cache lạnh và ấm.
+Chỉ giữ thay đổi khi cải thiện tồn tại qua kiểm tra đại diện mà không hại khả năng truy cập, tính đúng hoặc khôi phục.

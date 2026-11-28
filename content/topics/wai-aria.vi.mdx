@@ -1,0 +1,115 @@
+---
+description: Công bố tên, vai trò, trạng thái và quan hệ chính xác mà không coi ARIA là thứ thay thế hành vi native.
+visual: code
+related: [keyboard-interactions, focus-management, alt-text, semantic-markup]
+---
+
+## Tóm tắt
+
+ARIA công bố ngữ nghĩa và trạng thái, không tạo hành vi tương tác.
+Ưu tiên HTML native và giữ ARIA cần thiết đồng bộ với giao diện.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Disclosure dùng button native và cập nhật cả trạng thái được công bố lẫn việc hiển thị panel thật.
+
+```tsx
+'use client';
+import { useId, useState } from 'react';
+
+export function SyllabusDisclosure() {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <>
+      <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
+        Đề cương khóa học
+      </button>
+      <div id={panelId} hidden={!open}>
+        Bắt đầu từ yêu cầu, rồi so sánh các đánh đổi.
+      </div>
+    </>
+  );
+}
+```
+
+`details` và `summary` native có thể đơn giản hơn khi hành vi disclosure sẵn có phù hợp.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Ngữ nghĩa truy cập chính xác" steps={[
+  { title: 'Chọn cấu trúc native', note: 'Dùng phần tử khớp với tác vụ thật' },
+  { title: 'Thêm tên hữu ích', note: 'Ưu tiên nhãn hiển thị và quan hệ hợp lệ' },
+  { title: 'Công bố trạng thái cần thiết', note: 'Expanded, selected, invalid phản ánh thực tế' },
+  { title: 'Kiểm tra hành vi và thông báo', note: 'Xem accessibility tree và thử tương tác' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Ngữ nghĩa native là điểm xuất phát.
+- Một role hứa hẹn hành vi tương ứng.
+- Đặt cho control tên truy cập ngắn gọn, hữu ích.
+- Giữ trạng thái và id được tham chiếu chính xác.
+- Dùng live region tiết chế cho cập nhật liên quan.
+
+## Cân nhắc
+
+| Kỹ thuật         | Ưu điểm            | Hạn chế              |
+| ---------------- | ------------------ | -------------------- |
+| Ngữ nghĩa native | Nền tảng nhất quán | Ràng buộc phần tử    |
+| Trạng thái ARIA  | Công bố UI động    | Phải đồng bộ         |
+| Live region      | Thông báo cập nhật | Gây nhiễu, thời điểm |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="role button có thêm hỗ trợ bàn phím không?">
+
+Không: nó đổi role được công bố nhưng không thêm hợp đồng tương tác của button native.
+Tác giả vẫn phải cung cấp hành vi focus và kích hoạt phù hợp, đó là lý do phần tử native thường được ưu tiên.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Khi nào aria-label làm control tệ hơn?">
+
+Nó có thể ghi đè hoặc lệch khỏi nhãn hiển thị, khiến người dùng nhập bằng giọng nói không gọi được control bằng chữ họ nhìn thấy.
+Ưu tiên văn bản hiển thị hoặc quan hệ labelledby phù hợp, và giữ tên truy cập khớp với nhãn đó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Mọi cập nhật bất đồng bộ có nên là alert không?">
+
+Không: thông báo assertive có thể ngắt lời đọc quan trọng và làm giao diện cập nhật thường xuyên trở nên không dùng được.
+Chọn status hoặc live region polite cho phản hồi liên quan nhưng không khẩn cấp, và chỉ ngắt lời khi thật sự có lý do.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+HTML và ARIA đóng góp vào accessibility tree, nơi công nghệ hỗ trợ khám phá cấu trúc và các control thao tác được.
+ARIA có thể mô tả ngữ nghĩa hoặc quan hệ còn thiếu, nhưng phải khớp với hiển thị, trạng thái và hành vi bàn phím thực tế.
+Kiểm tra tên và role đã tính toán, rồi thử tác vụ dự định với tổ hợp trình duyệt và công nghệ hỗ trợ đại diện.
+
+### Trường hợp biên
+
+- Id hỏng hoặc trùng có thể ngắt kết nối control khỏi mô tả hay panel của nó.
+- `aria-hidden` không ngăn focus bàn phím và không được dùng để che một control vẫn nhận focus.
+- `aria-disabled` truyền đạt trạng thái nhưng không tự động chặn hành động.
+
+### Lỗi thường gặp
+
+- Thêm role phức tạp cho phần tử mà không triển khai hành vi mong đợi.
+- Dùng live region cho mọi khung animation hoặc thay đổi hình ảnh nhỏ.
+- Đặt thuộc tính trạng thái trong khi giao diện thật ở trạng thái mâu thuẫn.
+
+### Tài liệu tham khảo
+
+- [WAI APG: đọc trước tiên](https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/)
+- [Mẫu disclosure của WAI](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)
+- [Hướng dẫn tên truy cập](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+
+</DeepDive>

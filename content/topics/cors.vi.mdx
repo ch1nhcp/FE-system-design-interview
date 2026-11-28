@@ -1,0 +1,125 @@
+---
+description: Kiểm soát việc trình duyệt truy cập phản hồi cross-origin qua origin, credentials và chính sách preflight tường minh, không nhầm CORS với phân quyền.
+visual: code
+related: [csrf, authentication, authorization, https]
+---
+
+## Tóm tắt
+
+CORS cho server chủ động cho phép chia sẻ phản hồi giữa các origin.
+Đặt origin, credentials có chủ đích; chia sẻ không phải phân quyền.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Phản hồi có credentials cho phép một origin tin cậy cụ thể và thêm Vary khi origin được chọn động.
+
+```http
+Access-Control-Allow-Origin: https://app.example
+Access-Control-Allow-Credentials: true
+Vary: Origin
+```
+
+Phản hồi preflight tương ứng cũng phải cho phép method và header được yêu cầu.
+Chọn origin từ allowlist chính xác phía server, không bao giờ phản chiếu mù quáng Origin của request.
+
+```ts
+const response = await fetch('https://api.example/profile', {
+  credentials: 'include',
+});
+if (!response.ok) throw new Error('Request hồ sơ thất bại');
+```
+
+Chính sách cookie và lưu trữ bên thứ ba của trình duyệt vẫn áp dụng.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Quyết định cross-origin của trình duyệt" steps={[
+  {
+    "title": "So sánh origin",
+    "note": "Scheme, host và port xác định danh tính origin"
+  },
+  {
+    "title": "Preflight khi cần",
+    "note": "Kiểm tra method và header được yêu cầu trước request thật"
+  },
+  {
+    "title": "Thực thi chính sách chia sẻ phản hồi",
+    "note": "Quyền đọc phụ thuộc origin cho phép và quy tắc credentials"
+  },
+  {
+    "title": "Áp kiểm soát truy cập phía server",
+    "note": "Mọi thao tác thật vẫn cần xác thực và phân quyền"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- So khớp origin tin cậy chính xác trên server.
+- Dùng origin tường minh khi chia sẻ có credentials.
+- Xử lý preflight và phản hồi thật nhất quán.
+- Thêm Vary cho cache khi chính sách đổi theo origin.
+- Giữ phân quyền và phòng thủ CSRF độc lập.
+
+## Cân nhắc
+
+| Cách làm           | Ưu điểm              | Hạn chế                   |
+| ------------------ | -------------------- | ------------------------- |
+| API cùng origin    | Ít ranh giới hơn     | Gắn chặt cách deploy      |
+| CORS tường minh    | Chia sẻ có kiểm soát | Cấu hình chính sách       |
+| Wildcard công khai | Đọc mở               | Không đọc kèm credentials |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao request chạy với curl mà lỗi trên trình duyệt?">
+
+CORS là cơ chế truy cập phản hồi của trình duyệt, không phải lệnh cấm chung với client mạng.
+Kiểm tra request, preflight và header phản hồi trong trình duyệt thay vì coi request dòng lệnh thành công là bằng chứng chính sách trình duyệt đúng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có kết hợp credentials với allow-origin wildcard được không?">
+
+Trình duyệt không cho phép chia sẻ phản hồi có credentials với Access-Control-Allow-Origin: \*.
+Dùng origin cho phép cụ thể và chính sách credentials có chủ đích, đồng thời nhớ rằng quy tắc cookie của trình duyệt vẫn có thể chặn việc gửi.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Preflight có thay thế phân quyền không?">
+
+Không: nó thương lượng quyền của trình duyệt cho một dạng request.
+Request thật phải tự thực thi xác thực, phân quyền và bảo vệ mutation ngay cả khi preflight thành công hoặc đã được cache.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Same-origin policy giới hạn cách script tương tác với tài nguyên từ origin khác, còn CORS cung cấp cơ chế chia sẻ phản hồi có kiểm soát.
+Một số request được gửi không cần preflight, nên việc đọc bị chặn không có nghĩa là không request đổi state nào tới server.
+Với preflight, đối chiếu Access-Control-Request-Method và Access-Control-Request-Headers với chính sách thật sự được API hỗ trợ.
+Công bố tường minh các header phản hồi không thuộc safelist khi code client cần, như header phiên bản dùng cho xử lý đồng thời.
+Phản hồi opaque của no-cors không phải cách lách để đọc một API có cấu hình CORS sai.
+
+### Trường hợp biên
+
+- Redirect có thể đưa vào origin khác và một ranh giới credentials hoặc chia sẻ bất ngờ.
+- Header theo origin đã cache có thể làm lộ chính sách hoặc hỏng quyền truy cập nếu cache bỏ qua biến thể Origin.
+- Chuỗi null có thể là giá trị Origin và không nên được chấp nhận tùy tiện như một ứng dụng tin cậy.
+
+### Lỗi thường gặp
+
+- Phản chiếu mù quáng mọi Origin khi bật credentials.
+- Cố sửa chính sách phản hồi của server bằng header request phía frontend.
+- Dùng mode no-cors và mong đọc được JSON.
+
+### Tài liệu tham khảo
+
+- [Hướng dẫn CORS trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+- [Bảo mật CORS của OWASP](https://cheatsheetseries.owasp.org/cheatsheets/CORS_Security_Cheat_Sheet.html)
+- [Same-origin policy trên MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy)
+
+</DeepDive>

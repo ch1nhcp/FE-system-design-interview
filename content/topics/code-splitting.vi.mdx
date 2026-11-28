@@ -1,0 +1,117 @@
+---
+description: Tải JavaScript theo route hoặc tương tác hữu ích thay vì gửi mọi tính năng ngay từ đầu.
+visual: code
+related: [tree-shaking, preloading-and-prefetching, loading-sequence, server-components]
+---
+
+## Tóm tắt
+
+Code splitting tách JavaScript tùy chọn thành chunk tải riêng.
+Chọn ranh giới tính năng hữu ích, rồi đo cả tải ban đầu và tương tác đầu tiên với phần trì hoãn.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+`Report.tsx` export component mặc định; code tải khi tính năng được render lần đầu.
+
+```tsx
+'use client';
+import { lazy, Suspense, useState } from 'react';
+
+const Report = lazy(() => import('./Report'));
+
+export function ReportLauncher() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Mở báo cáo
+      </button>
+      {open && (
+        <Suspense fallback={<p role="status">Đang tải báo cáo…</p>}>
+          <Report />
+        </Suspense>
+      )}
+    </>
+  );
+}
+```
+
+Suspense xử lý đang tải; error boundary cần xử lý khi tải chunk bị reject.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Ranh giới chunk tính năng" steps={[
+  { title: 'Route ban đầu', note: 'Tải code cần cho màn hình hiện tại' },
+  { title: 'Ý định dùng tính năng', note: 'Render hoặc chủ động prefetch code tùy chọn' },
+  { title: 'Chunk đã tới', note: 'Parse và thực thi module trì hoãn' },
+  { title: 'Tính năng sẵn sàng', note: 'Thay nội dung fallback đang tải' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Tách route tùy chọn, editor và panel nặng.
+- Dynamic import tạo ranh giới async tiềm năng.
+- Khai báo lazy ngoài render; có tải và khôi phục lỗi.
+- Đo độ trễ lần dùng đầu cùng dung lượng ban đầu.
+
+## Cân nhắc
+
+| Ưu điểm               | Hạn chế               |
+| --------------------- | --------------------- |
+| Payload đầu nhỏ hơn   | Trễ lần dùng đầu      |
+| Ít thực thi khởi động | Phối hợp chunk        |
+| Cache theo tính năng  | Lệch phiên bản deploy |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Đặt ranh giới tách code ở đâu?">
+
+Chọn tính năng có lượng code tùy chọn đáng kể và trạng thái tải dễ hiểu, như editor hoặc route phụ.
+Tránh tách từng component nhỏ vì thêm chi phí lập lịch mà giảm ít công việc khởi động.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Tách code có tạo waterfall mới không?">
+
+Có: người dùng có thể đợi chunk, code của chunk mới tải dữ liệu, rồi dữ liệu mới làm lộ ảnh cần tải.
+Phát hiện tài nguyên độc lập sớm hơn hoặc preload khi có ý định dùng rõ nếu lợi ích vượt công việc lãng phí.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="URL chunk cũ biến mất thì sao?">
+
+Tab mở lâu có thể tham chiếu asset đã bị bản deploy mới xóa.
+Giữ asset có phiên bản đủ lâu, cung cấp khôi phục có giới hạn và giữ công việc người dùng thay vì vòng lặp reload vô hạn.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Bundler dựng đồ thị module và tạo điểm vào async cho dynamic import được hỗ trợ.
+Framework có thể đã tách route hữu ích; kiểm tra output production trước khi thêm ranh giới thủ công.
+Chuyển code sang chunk không loại bỏ tải xuống, parse hoặc thực thi khi tính năng được dùng.
+
+### Trường hợp biên
+
+- Dependency dùng chung có thể vẫn nằm trong chunk ban đầu dù một tính năng đã lazy.
+- Tạo lại kiểu component lazy trong render có thể reset state con.
+- Fallback tải không giữ chỗ có thể làm dịch chuyển nội dung xung quanh.
+
+### Lỗi thường gặp
+
+- Trì hoãn code làm lộ nội dung quan trọng của trang ban đầu.
+- Báo giảm byte mà không đo độ đáp ứng lần dùng đầu.
+- Cho rằng Suspense cũng xử lý import bị reject.
+
+### Tài liệu tham khảo
+
+- [lazy của React](https://react.dev/reference/react/lazy)
+- [Code splitting trong webpack](https://webpack.js.org/guides/code-splitting/)
+- [Lazy loading trong Next.js](https://nextjs.org/docs/app/guides/lazy-loading)
+
+</DeepDive>
