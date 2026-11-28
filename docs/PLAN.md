@@ -213,13 +213,14 @@ The deck now adjusts its index for all removed cards, and browser regressions ve
 - All 196 public pages and 196 Open Graph images now prerender, with `dynamic = 'error'` preventing a silent return to request-time rendering.
 - Metadata, canonical URLs, reciprocal language alternatives, the sitemap and escaped JSON-LD share the registry and localized page information.
 - Share images use a locally bundled font with Vietnamese glyphs and remain crawlable.
-- Production requires a validated `SITE_URL` at build time; CI validates an explicit HTTPS fixture origin and Docker retains the build argument.
+- Production requires a validated canonical origin at build time; explicit `SITE_URL` takes precedence, Vercel can provide its managed production domain, and Docker retains the explicit build argument.
 - Accessibility checks cover representative templates and every animation family in both themes on desktop/mobile, plus search and revealed answers.
 - Browser audits fixed search naming, text/syntax contrast, 200% text resizing and navigation visibility at responsive boundaries.
 - The reproducible performance audit records three Lighthouse mobile lab runs on each of four routes and a separate browser interaction sample.
 
 Detailed measurements, reproduction commands, release configuration and the limits of the lab/accessibility evidence live in [the Phase 5 audit](./PHASE_5_AUDIT.md).
-The actual production domain remains a deployment configuration input; no deployment or field Core Web Vitals result is claimed.
+The original Phase 5 validation used an explicit fixture domain; the final Vercel preview validation is recorded below.
+No production field Core Web Vitals percentile is claimed.
 The remaining implementation phase is all 81 Vietnamese topic translations and all 14 Vietnamese section overviews.
 Phase 5 validation passes 853 unit tests with 94.48% line coverage and 222 E2E tests, with ten device-specific skips.
 The final standards and spec reviews have no unresolved findings.
@@ -343,7 +344,7 @@ The maximum height across all 81 Vietnamese summaries is now 794.375 pixels loca
 Desktop light/dark and 320-pixel visual checks cover CSP, RTL, locale formatting, IME and the i18n overview in addition to the earlier content groups.
 
 The production build, type-check, lint and formatting gates pass.
-All 1,624 unit tests pass with 94.49% line coverage, and all 266 desktop/mobile E2E tests pass with fourteen device-specific skips.
+All 1,628 unit tests pass with 94.49% line coverage, and all 266 desktop/mobile E2E tests pass with fourteen device-specific skips.
 A complete HTTP and prerender-manifest audit verifies all 196 public pages and all 196 1200 by 630 Open Graph images, including language, canonical URLs, reciprocal alternatives and authored topic descriptions.
 All 214 distinct reference URLs across the Vietnamese lessons return HTTP 200.
 
@@ -351,4 +352,7 @@ The final performance audit runs three cold Lighthouse navigations on six routes
 All eighteen runs score 100, with LCP from 904 to 1055 ms, CLS zero and TBT from 6.5 to 14.5 ms.
 The English interaction sample peaks at 56 ms and the Vietnamese sample at 48 ms; these are lab samples rather than field INP measurements.
 The [Phase 5 audit](./PHASE_5_AUDIT.md#phase-6-revalidation) records the final corpus measurements and their limits.
-The production domain remains a deployment configuration input, and no deployment or field percentile is claimed.
+Vercel preview builds initially failed because `SITE_URL` was configured only for production.
+When it is absent on Vercel, the validated canonical origin now uses `https://` plus `VERCEL_PROJECT_PRODUCTION_URL`; explicit `SITE_URL` still wins and other production platforms still require it.
+A production build with the observed Vercel hostname and no `SITE_URL` passes, and environment tests cover the managed origin, explicit precedence, non-Vercel rejection and invalid managed values.
+No production field percentile is claimed.

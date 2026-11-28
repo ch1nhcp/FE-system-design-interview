@@ -67,11 +67,14 @@ Automated checks and visual/keyboard walkthroughs do not constitute a complete a
 ## Discovery and release configuration
 
 `SITE_URL` is the canonical origin used by metadata, JSON-LD, the sitemap, robots and share image URLs.
-Production builds require it and reject values containing credentials, paths, queries or fragments.
+Explicit values reject credentials, paths, queries and fragments.
+Outside Vercel, production builds require `SITE_URL`.
+On Vercel, an unset `SITE_URL` resolves to HTTPS plus the managed `VERCEL_PROJECT_PRODUCTION_URL`, with the same validation.
+This stable production hostname is available even in preview builds, as documented in [Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables#vercel_project_production_url).
 Development defaults to `http://localhost:3000`.
 The production validation build uses `https://study.example.org` as an explicit test fixture, not as a claimed deployment domain.
-The actual deployment domain has not been supplied yet.
-Set it before building the release; changing only a runtime variable cannot rewrite prerendered metadata.
+The Vercel project currently uses `https://fe-system-design-interview.vercel.app`.
+Set an explicit override before building if a different canonical origin is required; changing only a runtime variable cannot rewrite prerendered metadata.
 The Docker builder accepts `--build-arg SITE_URL=https://your-domain.example` for the same reason.
 
 All public pages expose a canonical URL, reciprocal English/Vietnamese alternatives, an English `x-default`, Open Graph metadata and a Twitter large-image card.
@@ -129,7 +132,11 @@ It checks every English and Vietnamese summary, every Vietnamese lesson at 320 p
 The CSP system-font regression first reproduces an 827.75-pixel summary against the 820-pixel limit; compacted copy and table cells pass the same browser path.
 The Linux CI failure that prompted it measured 847.75 pixels before the fix.
 
-All 1,624 unit tests pass with 94.49% line coverage.
+All 1,628 unit tests pass with 94.49% line coverage.
 Removing a Vietnamese overview previously allowed a production build and delivered English below a Vietnamese URL; the shared translation guard now rejects the same build with the missing file path.
 All 214 distinct reference URLs across the 81 Vietnamese lessons return HTTP 200.
 The final standards and spec reviews have no unresolved findings.
+
+The Vercel preview originally rejected an absent `SITE_URL` before Next.js could compile.
+A matching local production build reproduced that failure with the platform hostname present.
+The managed-origin fallback now builds successfully in that environment while preserving explicit configuration and invalid-origin rejection.
