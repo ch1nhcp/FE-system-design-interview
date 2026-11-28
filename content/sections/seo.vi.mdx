@@ -1,0 +1,37 @@
+## Giúp nội dung công khai được phát hiện
+
+Bắt đầu từ trang công khai và URL của nó, rồi kiểm tra riêng việc phát hiện, render và diễn giải.
+Tiêu đề, sitemap hay khối structured data không bù được cho nội dung không truy cập được hoặc phản hồi sai.
+
+| Mối quan tâm    | Điểm xuất phát                      | Cần kiểm tra                                        |
+| --------------- | ----------------------------------- | --------------------------------------------------- |
+| Title và meta   | Danh tính chính xác riêng cho trang | Tải trực tiếp, điều hướng và khớp ngôn ngữ          |
+| Sitemap         | Danh mục URL công khai ưu tiên      | URL tuyệt đối, trạng thái xuất bản và cập nhật thật |
+| Structured data | Thực thể và quan hệ hiển thị        | Từ vựng, chính sách tính năng và serialize an toàn  |
+| Semantic markup | Cấu trúc document và control native | Link, landmark và tương tác có ý nghĩa              |
+| Thứ bậc heading | Dàn ý nội dung mạch lạc             | Chủ đề trang, phần ngang hàng và lồng nhau          |
+| SSR hoặc SSG    | HTML công khai ban đầu hữu ích      | Độ mới, status, cache và hydration                  |
+
+## Lần theo document công khai
+
+Trang phải tới được, trả phản hồi phù hợp và công bố nội dung dành cho việc phát hiện.
+Kiểm tra cả HTML ban đầu lẫn kết quả trình duyệt đã render, gồm link, metadata và route lỗi.
+Google có thể render JavaScript, nhưng script và dữ liệu thêm phụ thuộc, và bên tiêu thụ khác có thể có năng lực render khác.
+
+Coi danh tính canonical, ngôn ngữ thay thế và trạng thái xuất bản là một chính sách nội dung chung cho trang, điều hướng và việc sinh sitemap.
+Crawler không đọc được chỉ thị noindex trên trang mà nó bị cấm tải.
+Dùng phân quyền để bảo vệ nội dung riêng tư thay vì dựa vào điều khiển crawl hay index.
+
+## Giữ tín hiệu trung thực
+
+| Kiểm tra                 | Bằng chứng hữu ích                           | Không xác lập được              |
+| ------------------------ | -------------------------------------------- | ------------------------------- |
+| Metadata riêng cho trang | Head của document được phân phối và cập nhật | Câu chữ chính xác trong kết quả |
+| Sitemap tới được         | Danh mục URL canonical được duy trì          | Chắc chắn được crawl/index      |
+| Kiểm tra structured data | Cú pháp, từ vựng và điều kiện                | Chắc chắn có rich result        |
+| Xem HTML đã render       | Nội dung hữu ích và link hợp lệ              | Chắc chắn xếp hạng              |
+| Quan sát production      | Báo cáo tìm kiếm và kiểm tra URL             | Hành vi tương lai vĩnh viễn     |
+
+Dùng biến thể nội dung thật để kiểm chứng: thực thể không tồn tại, trang đã gỡ, bản dịch, collection đã lọc và bản ghi vừa cập nhật.
+Gắn metadata và giá trị structured data với cùng mô hình nội dung của trang hiển thị để chúng thay đổi cùng nhau.
+Các trang về chiến lược render đi sâu hơn vào thời điểm kiến trúc; Thứ bậc heading là cùng bài học dùng chung với phần Accessibility.

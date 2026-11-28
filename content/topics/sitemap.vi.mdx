@@ -1,0 +1,120 @@
+---
+description: Công bố danh sách URL công khai ưu tiên được duy trì để hỗ trợ phát hiện, không nhầm phát hiện với crawl, index hay xếp hạng.
+visual: code
+related: [title-and-meta, prerendering, lang-and-hreflang, infinite-scrolling]
+---
+
+## Tóm tắt
+
+Sitemap giúp crawler phát hiện URL công khai ưu tiên.
+Khớp trang canonical và cập nhật thật; có mặt chưa chắc được index.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Sitemap XML liệt kê URL ưu tiên tuyệt đối và ngày sửa đổi đáng tin cậy.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://study.example/topics/image-cdn</loc>
+    <lastmod>2026-10-15</lastmod>
+  </url>
+  <url>
+    <loc>https://study.example/topics/responsive-images</loc>
+    <lastmod>2026-10-20</lastmod>
+  </url>
+</urlset>
+```
+
+Các ngày minh họa lần đổi nội dung thật, không phải thời điểm build.
+
+```text
+# robots.txt có thể khai báo vị trí sitemap
+Sitemap: https://study.example/sitemap.xml
+```
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Pipeline công bố sitemap" steps={[
+  { title: 'Chọn trang canonical công khai', note: 'Loại URL riêng tư, đã redirect và không index được' },
+  { title: 'Sinh vị trí tuyệt đối', note: 'Escape XML và dùng ngày sửa đổi thật' },
+  { title: 'Công bố và khai báo', note: 'Giữ file sitemap truy cập được, chia danh mục lớn' },
+  { title: 'Kiểm tra phát hiện và index', note: 'Xem lỗi thay vì cho rằng có mặt là đã index' },
+]} highlight={0} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Liệt kê URL công khai ưu tiên, index được.
+- Dùng vị trí tuyệt đối với XML escape đúng.
+- Gắn ngày với thay đổi nội dung có ý nghĩa.
+- Chia danh mục lớn bằng sitemap index.
+- Giữ link nội bộ và tín hiệu canonical khớp nhau.
+
+## Cân nhắc
+
+| Cách làm        | Ưu điểm            | Hạn chế        |
+| --------------- | ------------------ | -------------- |
+| File tĩnh       | Phân phối đơn giản | Dễ lệch        |
+| Sinh từ dữ liệu | Khớp danh mục      | Cần lọc        |
+| Sitemap index   | Danh mục lớn       | Nhiều file hơn |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Sitemap có bảo đảm mọi trang đều được index?">
+
+Không: nó cung cấp tín hiệu phát hiện và canonical, còn quyền crawl, chất lượng trang và quyết định index vẫn là chuyện riêng.
+Kiểm tra URL đại diện và báo cáo sitemap khi trang bị thiếu.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Mỗi lần build có nên cập nhật mọi giá trị lastmod không?">
+
+Không: đổi mốc thời gian deploy không có nghĩa là nội dung đã đổi.
+Dùng lần cập nhật trang đáng kể gần nhất, hoặc bỏ trường này nếu hệ thống không duy trì được chính xác.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Xử lý danh mục rất lớn thế nào?">
+
+Sinh các file sitemap có giới hạn và tham chiếu chúng từ sitemap index, thường chia theo khoảng danh mục ổn định hoặc nhóm cập nhật.
+Giữ trang đã xóa và đã redirect ngoài danh mục công bố, và theo dõi lỗi khi sinh sitemap.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Danh mục nội dung hoặc route có thể sinh file sitemap cùng lúc với các trang công khai mà nó mô tả.
+Bộ sinh cần chính sách cho trạng thái xuất bản, danh tính canonical, URL theo ngôn ngữ và việc xóa, thay vì xuất mù quáng mọi route ứng dụng chấp nhận.
+Phục vụ sitemap hợp lệ không thay thế các link điều hướng được giữa các trang liên quan.
+
+### Chi tiết thiết kế
+
+Mỗi sitemap giới hạn 50.000 URL hoặc 50 MB khi chưa nén; chia nhỏ trước khi vượt một trong hai giới hạn.
+Google bỏ qua giá trị changefreq và priority, nên đừng xây chiến lược xếp hạng quanh chúng.
+Dùng bộ serialize XML đã được kiểm chứng khi sinh từ nội dung có thể chứa ký tự như dấu và.
+
+### Trường hợp biên
+
+- Điều hướng theo bộ lọc có thể sinh nhiều tổ hợp ít giá trị không nên đưa hết vào danh mục công khai.
+- URL có thể trả 200 trong khi canonical trỏ chỗ khác, tạo tín hiệu mâu thuẫn.
+- Bản dịch cần chính sách ngôn ngữ thay thế nhất quán giữa các trang và mọi chú thích trong sitemap.
+
+### Lỗi thường gặp
+
+- Liệt kê trang cần đăng nhập hoặc noindex như đích công khai ưu tiên.
+- Cập nhật ngày ở mọi lần deploy bất kể nội dung có đổi không.
+- Dùng URL tương đối hoặc để route đã xóa mãi trong đầu ra được sinh.
+
+### Tài liệu tham khảo
+
+- [Xây và gửi sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+- [Giao thức Sitemaps XML](https://www.sitemaps.org/protocol.html)
+- [Hướng dẫn URL canonical](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
+
+</DeepDive>

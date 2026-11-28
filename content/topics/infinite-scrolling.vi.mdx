@@ -1,0 +1,127 @@
+---
+description: Mở rộng collection dần dần mà vẫn giữ điều hướng, thứ tự request, truy cập bằng bàn phím và đường quay lại đúng chỗ đang đọc.
+visual: diagram
+related: [pagination, list-virtualization, race-conditions, ui-states, sitemap]
+---
+
+## Tóm tắt
+
+Infinite scrolling thêm trang khi người đọc gần tới cuối.
+Giữ đường tải, khôi phục, điều hướng rõ; tải thêm không phải virtualization.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Bộ điều khiển collection tăng dần" steps={[
+  { title: 'Quan sát gần cuối', note: 'Sentinel hoặc nút Tải thêm tường minh yêu cầu tiến tiếp' },
+  { title: 'Kiểm tra state bộ điều khiển', note: 'Chặn việc đang chờ, kiểm danh tính truy vấn và điểm cuối' },
+  { title: 'Tải và gộp một trang', note: 'Tôn trọng thứ tự cursor và định danh mục ổn định' },
+  { title: 'Giữ ngữ cảnh đọc', note: 'Giữ focus, khôi phục, vị trí quay lại và điểm cuối tới được' },
+]} highlight={1} />
+</VisualTab>
+<VisualTab kind="code">
+
+Observer cung cấp tín hiệu kích hoạt; một bộ điều khiển collection riêng chịu trách nhiệm an toàn của request.
+
+```ts
+function watchCollectionEnd(sentinel: Element, requestMore: () => void) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) requestMore();
+    },
+    { rootMargin: '200px' },
+  );
+  observer.observe(sentinel);
+  return () => observer.disconnect();
+}
+```
+
+`requestMore` phải chặn việc đang chạy và cursor đã hết, xử lý reject và bỏ qua kết quả của truy vấn cũ.
+Gọi cùng hành động đã được bảo vệ đó từ nút Tải thêm thật; ngắt observer khi view bị hủy.
+
+```html
+<ul aria-label="Bài học">
+  <li><a href="/lessons/image-loading">Tải ảnh</a></li>
+</ul>
+<button type="button">Tải thêm bài học</button>
+<p role="status" aria-atomic="true"></p>
+<div id="collection-end" aria-hidden="true"></div>
+<a href="/lessons?page=2">Trang sau</a>
+```
+
+Nối nút và sentinel trong component chủ; URL trang sau phải render một trang thật, tới được độc lập.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Chặn kích hoạt lặp lại và cursor đã hết.
+- Gộp theo id ổn định mà không mất thứ tự server.
+- Giữ đường tải và retry tường minh.
+- Giữ focus và vị trí khi quay lại danh sách.
+- Giới hạn bộ nhớ và cung cấp URL trang thật.
+
+## Cân nhắc
+
+| Mẫu             | Ưu điểm             | Hạn chế                |
+| --------------- | ------------------- | ---------------------- |
+| Link phân trang | Vị trí ổn định      | Phải chuyển tường minh |
+| Tải thêm        | Người đọc kiểm soát | Cần kích hoạt          |
+| Tự nối thêm     | Lướt liên tục       | Ngữ cảnh và chi phí    |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Infinite scrolling có giống virtualization?">
+
+Không: tải tăng dần kiểm soát lượng dữ liệu đã được yêu cầu, còn virtualization kiểm soát lượng dữ liệu đó được mount trong DOM.
+Một phiên dài có thể cần cả chính sách tải lẫn chính sách render và bộ nhớ có giới hạn.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Nếu sentinel vẫn hiển thị sau khi tải trang thì sao?">
+
+Observer không phải vòng lặp request hoàn chỉnh và không bảo đảm có sự kiện mới sau mỗi lần đổi state.
+Để bộ điều khiển quyết định có yêu cầu tiếp hay đặt lại quan sát sau khi layout ổn định, với giới hạn số trang tự động và nút Tải thêm dự phòng tường minh.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Giữ nội dung sâu hơn được phát hiện bằng cách nào?">
+
+Cho từng phần URL thật render độc lập và liên kết tới chúng bằng thẻ a có giá trị href.
+Đừng dựa vào việc crawler cuộn hay bấm Tải thêm, và giữ lịch sử cùng hành vi khôi phục hữu ích cho người đọc thật.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Duy trì riêng danh tính truy vấn hiện tại, các mục theo thứ tự, cursor tiếp theo, trạng thái đang chờ và lỗi có thể khôi phục.
+IntersectionObserver cho biết sự gần kề; nó không nên trở thành chủ sở hữu tính nhất quán dữ liệu hay đường request thứ hai cạnh tranh.
+Khi đổi bộ lọc, hủy hoặc vô hiệu thế hệ trước và đặt lại cursor của nó để trang về muộn không nhập vào collection mới.
+
+### Chi tiết thiết kế
+
+Giữ focus trên control kích hoạt khi nối thêm, thông báo kết quả ngắn gọn và định nghĩa đích focus hợp lý nếu control đó phải biến mất ở cuối.
+Danh sách ngữ nghĩa thông thường kèm control thường là đủ; mẫu ARIA feed đưa vào hợp đồng article và tương tác bàn phím cụ thể, phải triển khai và kiểm thử đầy đủ nếu chọn.
+Khôi phục danh sách cần truy vấn, khoảng đã tải và mục hoặc offset ổn định, không chỉ tọa độ cuộn áp lên một tập hàng khác.
+
+### Trường hợp biên
+
+- Mục trùng có thể xuất hiện giữa các trang khi tập dữ liệu bên dưới thay đổi; khử trùng không sửa được hợp đồng cursor không nhất quán của server.
+- Cursor lặp lại hoặc trang rỗng vẫn có cursor tiếp theo cần cơ chế chặn để tránh vòng lặp request vô tận.
+- Tự nối thêm có thể liên tục đẩy footer ra xa; cung cấp điểm dừng hoặc đặt hành động thiết yếu ngoài ranh giới di động đó.
+
+### Lỗi thường gặp
+
+- Cho rằng callback của observer chỉ chạy một lần.
+- Để request tự động retry vô hạn sau khi lỗi.
+- Dùng role ARIA feed như lối tắt để làm bất kỳ danh sách nối thêm nào truy cập được.
+
+### Tài liệu tham khảo
+
+- [Intersection Observer API trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API)
+- [Phân trang và tải tăng dần theo Google](https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading)
+- [Mẫu feed của WAI](https://www.w3.org/WAI/ARIA/apg/patterns/feed/)
+
+</DeepDive>

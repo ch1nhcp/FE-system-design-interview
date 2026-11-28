@@ -1,0 +1,110 @@
+---
+description: Mô tả trang chính xác bằng tiêu đề document riêng và metadata liên quan, đồng thời tách bạch snippet tìm kiếm với điều khiển index.
+visual: code
+related: [semantic-markup, sitemap, structured-data, lang-and-hreflang]
+---
+
+## Tóm tắt
+
+Cho mỗi trang tiêu đề rõ và mô tả hữu ích khớp nội dung.
+Công cụ tìm kiếm tự chọn văn bản kết quả; metadata chỉ là tín hiệu.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Một bài học công khai có tiêu đề document và tóm tắt riêng, tách biệt với metadata viewport và mạng xã hội.
+
+```html
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chiến lược tải ảnh | Ghi chú ôn tập</title>
+  <meta name="description" content="So sánh tải eager, lazy loading và gợi ý ưu tiên để phân phối ảnh hữu ích." />
+</head>
+```
+
+Đoạn này mô tả bài học; nó không bảo đảm một tiêu đề tìm kiếm, snippet hay thứ hạng cụ thể.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Tín hiệu mô tả trang" steps={[
+  { title: 'Xác định mục đích trang', note: 'Chọn chủ đề cụ thể và heading hiển thị' },
+  { title: 'Viết metadata document', note: 'Dùng tiêu đề riêng và mô tả chính xác' },
+  { title: 'Phân phối trang thật', note: 'Giữ HTML, nội dung và điều hướng khớp nhau' },
+  { title: 'Kiểm tra phát hiện và hiển thị', note: 'Công cụ tìm kiếm tự chọn văn bản kết quả' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Mô tả trang cụ thể, không chỉ thương hiệu.
+- Giữ tiêu đề nhất quán với nội dung hiển thị.
+- Viết mô tả cho quyết định tiếp theo của người dùng.
+- Tách tín hiệu index, canonical và mạng xã hội.
+- Kiểm tra metadata khi tải trực tiếp và khi điều hướng.
+
+## Cân nhắc
+
+| Tín hiệu    | Mục đích         | Giới hạn         |
+| ----------- | ---------------- | ---------------- |
+| Title       | Danh tính trang  | Có thể bị thay   |
+| Description | Tóm tắt hữu ích  | Snippet thay đổi |
+| Robots      | Điều khiển index | Cần được crawl   |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Meta description có hiện nguyên văn khi tìm kiếm?">
+
+Không: công cụ tìm kiếm có thể chọn một đoạn trong trang phù hợp hơn với truy vấn.
+Coi mô tả là lời mời đọc chính xác, và đánh giá kết quả theo ý định thực sự của trang.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="robots.txt có bảo vệ trang riêng tư không?">
+
+Không: quy tắc crawl không thực thi phân quyền và không chắc loại được URL đã biết khỏi kết quả tìm kiếm.
+Bảo vệ tài nguyên riêng tư trên server; crawler phải được phép tải trang công khai mới thấy được chỉ thị noindex của nó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Quy tắc metadata mở rộng thế nào cho hàng nghìn trang?">
+
+Suy ra tiêu đề và tóm tắt từ mô hình nội dung của trang, với phương án dự phòng có chủ đích và hậu tố thương hiệu nhất quán.
+Kiểm tra các route đại diện để tìm tiêu đề trùng, mô tả rỗng và metadata cũ sau điều hướng.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Tiêu đề document đặt tên cho tab trình duyệt và góp phần giúp trang công khai được hiểu bên ngoài layout của nó.
+Metadata thuộc về danh tính của trang: trang danh mục, trang chi tiết và kết quả đã lọc có thể cần chính sách khác nhau.
+Đặt metadata hữu ích trong HTML được phân phối khi có thể, và kiểm tra điều hướng phía client cập nhật cùng danh tính mà không để lại thẻ cũ.
+
+### Chi tiết thiết kế
+
+Không có số ký tự nào bảo đảm tiêu đề hay snippet hiển thị đầy đủ trong mọi kết quả tìm kiếm.
+Dùng ngôn ngữ ngắn gọn, riêng cho từng trang, rồi kiểm tra các route quan trọng thay vì độn mọi trường cho đủ độ dài được cho là lý tưởng.
+Metadata Open Graph phục vụ ngữ cảnh chia sẻ; đó là hợp đồng riêng, tách khỏi tiêu đề document hay chỉ thị index.
+
+### Trường hợp biên
+
+- Thực thể không tồn tại nên trả status phù hợp thay vì trang chi tiết rỗng trông bình thường với metadata chung chung.
+- Crawler bị chặn tải URL không đọc được chỉ thị noindex của trang đó.
+- Tiêu đề và tóm tắt theo ngôn ngữ phải khớp với ngôn ngữ thực sự được phân phối tại URL đó.
+
+### Lỗi thường gặp
+
+- Lặp lại cùng một tiêu đề chỉ có tên thương hiệu trên toàn ứng dụng.
+- Hứa trong mô tả những nội dung không có trên trang.
+- Coi metadata hoặc quy tắc crawl là kiểm soát truy cập.
+
+### Tài liệu tham khảo
+
+- [Hướng dẫn title link của Google](https://developers.google.com/search/docs/appearance/title-link)
+- [Hướng dẫn snippet của Google](https://developers.google.com/search/docs/appearance/snippet)
+- [Điều khiển bằng thẻ robots meta](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag)
+
+</DeepDive>

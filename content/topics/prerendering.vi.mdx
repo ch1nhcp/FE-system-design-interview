@@ -1,0 +1,118 @@
+---
+description: Phân phối HTML công khai có ý nghĩa qua SSR hoặc static generation, đồng thời coi độ mới, cache và hydration là các trách nhiệm riêng.
+visual: diagram
+related: [server-side-rendering, incremental-static-regeneration, client-side-rendering, sitemap]
+---
+
+## Tóm tắt
+
+Đưa nội dung công khai hữu ích vào HTML ban đầu qua SSR hoặc SSG.
+Chọn độ mới và cache riêng; render thôi không bảo đảm được index.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Hợp đồng render nội dung công khai" steps={[
+  { title: 'Xác định URL và trạng thái xuất bản', note: 'Tìm nội dung công khai và HTTP status đúng' },
+  { title: 'Tạo HTML hữu ích', note: 'Render lúc build hoặc theo request' },
+  { title: 'Phân phối qua chính sách cache', note: 'Giữ ranh giới độ mới và phân quyền tường minh' },
+  { title: 'Tăng cường trong trình duyệt', note: 'Hydrate tương tác mà không thay ý nghĩa chính' },
+]} highlight={1} />
+</VisualTab>
+<VisualTab kind="code">
+
+Cả hai chiến lược nên phân phối nội dung hữu ích trước khi event handler phía client chạy.
+
+```html
+<!-- Đầu ra document hữu ích từ SSR hoặc SSG -->
+<main>
+  <h1>Chiến lược tải ảnh</h1>
+  <p>So sánh tải eager, lazy và ưu tiên cao cho ảnh.</p>
+  <a href="/topics/image-lazy-loading">Đọc hướng dẫn tải ảnh</a>
+</main>
+```
+
+```text
+SSG: nội dung -> build -> HTML đã lưu -> request
+SSR: request -> tra nội dung -> HTML được sinh
+
+Cách nào cũng cần:
+- status và metadata đúng
+- chính sách xuất bản và độ mới
+- link crawl được và chuyển trang phía client dùng được
+```
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Đặt nội dung công khai quan trọng trong HTML được phân phối.
+- Chọn thời điểm sinh theo nhu cầu độ mới.
+- Dùng URL, link thật và status code phù hợp.
+- Tách cache công khai khỏi dữ liệu riêng tư.
+- Kiểm tra đầu ra và hydration khi tải trực tiếp.
+
+## Cân nhắc
+
+| Chiến lược | Ưu điểm             | Hạn chế               |
+| ---------- | ------------------- | --------------------- |
+| SSG        | HTML tái dùng được  | Độ mới theo build     |
+| SSR        | Ngữ cảnh request    | Chi phí lúc request   |
+| CSR        | Tương tác phong phú | Phụ thuộc việc render |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Google có index được trang render phía client?">
+
+Google có thể render JavaScript, nhưng việc render thêm phụ thuộc vào script, dữ liệu truy cập được và thực thi thành công.
+Bên tiêu thụ khác có thể có năng lực khác, nên HTML ban đầu hữu ích giảm phụ thuộc mà không bảo đảm kết quả index.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Mọi trang công khai có nên dùng SSR không?">
+
+Không: nội dung công khai ổn định có thể được sinh trước request và làm mới qua build hoặc revalidation.
+Chọn dựa trên độ trễ xuất bản, nhu cầu riêng của request, an toàn cache và lượng nội dung, thay vì coi SSR là công tắc SEO chung.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao cần xem cả HTML thô lẫn trang đã render?">
+
+HTML thô cho thấy phản hồi ban đầu cung cấp gì; trang đã render cho thấy tác động và lỗi của phần tăng cường trong trình duyệt.
+So sánh nội dung chính, link, status, metadata và hành vi hydration để ảnh chụp thành công không che giấu phản hồi ban đầu bị hỏng.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+SSG đưa việc sinh document lên trước request, còn SSR thực hiện cho từng request, có thể kèm cache quanh một phần công việc.
+Hydration gắn hành vi phía client và có chi phí JavaScript cùng tính nhất quán riêng ở cả hai chiến lược.
+Document công khai hữu ích không nên phụ thuộc vào cuộn, click hay lời gọi dữ liệu cần đăng nhập để hiện nội dung chính dành cho việc index.
+
+### Chi tiết thiết kế
+
+Coi việc gỡ bỏ và nội dung chưa xuất bản là một phần của pipeline render: HTML đã sinh cũ không được tồn tại mãi quá chính sách xuất bản dự định.
+Lên kế hoạch invalidation cho HTML, dữ liệu và metadata cùng nhau để không lớp nào mô tả thực thể cũ hơn lớp khác.
+Kiểm tra deep link trực tiếp, kể cả phản hồi not-found, thay vì chỉ dựa vào điều hướng phía client từ trang chủ.
+
+### Trường hợp biên
+
+- Đầu ra SSR cá nhân hóa không được lọt qua cache công khai dùng chung.
+- Khung rỗng trả 200 cho thực thể không tồn tại có thể gây vấn đề soft-404.
+- Render HTML ở edge không tự làm dữ liệu gốc của nó mới hơn hay ở gần hơn.
+
+### Lỗi thường gặp
+
+- Nhầm server rendering với không có JavaScript phía client.
+- Tuyên bố HTML ban đầu bảo đảm crawl, index hay xếp hạng.
+- Phát hành metadata cũ sau khi đã cập nhật document hiển thị.
+
+### Tài liệu tham khảo
+
+- [Kiến thức cơ bản về JavaScript SEO của Google](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
+- [Rendering trên web](https://web.dev/articles/rendering-on-the-web)
+- [Hướng dẫn lỗi HTTP và mạng của Google](https://developers.google.com/search/docs/crawling-indexing/http-network-errors)
+
+</DeepDive>

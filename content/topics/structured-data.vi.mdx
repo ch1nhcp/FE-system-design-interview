@@ -1,0 +1,119 @@
+---
+description: Mô tả thực thể hiển thị bằng JSON-LD và từ vựng phù hợp, tách markup hợp lệ khỏi điều kiện để có tính năng tìm kiếm.
+visual: code
+related: [semantic-markup, title-and-meta, prerendering, sitemap]
+---
+
+## Tóm tắt
+
+Structured data mô tả thực thể bằng từ vựng máy đọc được.
+Khớp với trang hiển thị và kiểm tra tính năng mục tiêu; JSON hợp lệ thôi là chưa đủ.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Khối JSON-LD minh họa mô tả một bài viết có tiêu đề, tác giả và ngày tháng hiển thị trên trang.
+
+```html
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Chọn chiến lược tải ảnh",
+    "author": {
+      "@type": "Person",
+      "name": "Linh Tran",
+      "url": "https://study.example/authors/linh"
+    },
+    "datePublished": "2026-10-15T09:00:00+07:00",
+    "dateModified": "2026-10-20T10:00:00+07:00"
+  }
+</script>
+```
+
+Xem tài liệu hiện hành của tính năng tìm kiếm đã chọn; ví dụ nhỏ này không phải danh sách điều kiện đầy đủ.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Các lớp kiểm tra structured data" steps={[
+  { title: 'Chọn thực thể thật', note: 'Dùng kiểu từ vựng khớp nội dung hiển thị' },
+  { title: 'Sinh JSON-LD an toàn', note: 'Giữ giá trị đồng bộ với mô hình nội dung' },
+  { title: 'Kiểm tra cú pháp và ý nghĩa', note: 'Xét từ vựng cùng yêu cầu của tính năng tìm kiếm' },
+  { title: 'Kiểm tra đầu ra đã deploy', note: 'Đủ điều kiện không bảo đảm có rich result' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Mô hình hóa thực thể thật và quan hệ của nó.
+- Giữ thông tin khai báo khớp nội dung hiển thị.
+- Tách tính hợp lệ của từ vựng khỏi điều kiện tính năng.
+- Serialize và nhúng giá trị không đáng tin an toàn.
+- Kiểm tra lại đầu ra đã deploy sau khi nội dung đổi.
+
+## Cân nhắc
+
+| Dạng      | Ưu điểm             | Hạn chế          |
+| --------- | ------------------- | ---------------- |
+| JSON-LD   | Graph tách riêng    | Dễ lệch          |
+| Microdata | Giá trị tại chỗ     | Gắn chặt markup  |
+| RDFa      | Ngữ nghĩa phong phú | Nhiều thuộc tính |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Qua được JSON parser có bảo đảm có rich result không?">
+
+Không: từ vựng, tính năng được hỗ trợ, thuộc tính bắt buộc và chính sách nội dung cũng quan trọng.
+Ngay cả trang đủ điều kiện và đánh dấu đúng cũng không được bảo đảm sẽ có rich result.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Giá trị structured data nên lấy từ đâu?">
+
+Dùng cùng mô hình nội dung đã validate đang tạo ra bài viết, sản phẩm hay thực thể hiển thị.
+Bản sao duy trì thủ công riêng dễ lệch về tên, tình trạng còn hàng, giá hoặc ngày cập nhật.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao chỉ JSON.stringify là chưa đủ để nhúng vào HTML?">
+
+Serialize một giá trị thành JSON tự nó không làm giá trị an toàn bên trong phần tử script của HTML.
+Dùng cơ chế nhúng ngăn giá trị chứa chuỗi đóng script kết thúc phần tử; không bao giờ nối chuỗi không đáng tin vào markup.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+JSON-LD thêm một graph các thực thể và thuộc tính có kiểu mà không thay thế HTML ngữ nghĩa người đọc và công nghệ hỗ trợ dùng.
+Từ vựng Schema.org hỗ trợ nhiều kiểu, trong khi từng tính năng tìm kiếm chỉ hỗ trợ một tập yêu cầu hẹp hơn và thay đổi theo thời gian.
+Chọn tính năng liên quan trước, rồi kiểm tra các biến thể nội dung đại diện bằng cả công cụ kiểm tra từ vựng lẫn công cụ riêng của tính năng.
+
+### Chi tiết thiết kế
+
+Structured data do server phân phối giúp kiểm chứng đơn giản hơn, dù Google cũng có thể xử lý markup được sinh bằng JavaScript được hỗ trợ.
+Kiểm tra trang công khai đã render và quyền truy cập của crawler thay vì chỉ validate một object JSON trong editor.
+Dùng ngày tháng và danh tính chính xác; bộ sinh markup không được bịa đánh giá hay sửa thông tin để qua bài kiểm tra tính năng.
+
+### Trường hợp biên
+
+- Biến thể sản phẩm có thể có danh tính hoặc tình trạng còn hàng khác với sản phẩm cha.
+- Markup đã cache có thể mâu thuẫn với giá hoặc tồn kho hiển thị vừa cập nhật.
+- Một kiểu hợp lệ theo từ vựng có thể không có tính năng rich result tương ứng được hỗ trợ.
+
+### Lỗi thường gặp
+
+- Thêm thông tin khai báo mà người dùng không tìm thấy trên trang.
+- Coi huy hiệu qua kiểm tra là bảo đảm thứ hạng.
+- Tạo JSON-LD bằng cách nối chuỗi không an toàn.
+
+### Tài liệu tham khảo
+
+- [Nguyên tắc structured data của Google](https://developers.google.com/search/docs/appearance/structured-data/sd-policies)
+- [Schema.org Article](https://schema.org/Article)
+- [Hướng dẫn markup Article của Google](https://developers.google.com/search/docs/appearance/structured-data/article)
+- [Hướng dẫn nhúng JSON-LD của Next.js](https://nextjs.org/docs/app/guides/json-ld)
+
+</DeepDive>

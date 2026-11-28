@@ -1,0 +1,37 @@
+## Giữ tác vụ có thể khôi phục
+
+Thiết kế điều người dùng thấy và làm được khi ứng dụng chờ, lỗi, mở rộng hoặc đổi layout.
+Giữ ngữ cảnh hữu ích và làm rõ hành động tiếp theo thay vì coi ảnh chụp luồng thuận lợi là toàn bộ trải nghiệm.
+
+| Mối quan tâm       | Điểm xuất phát                              | Cần kiểm tra                                 |
+| ------------------ | ------------------------------------------- | -------------------------------------------- |
+| Trạng thái UI      | Trạng thái tài nguyên và request tường minh | Loading, rỗng, cũ, lỗi và xác nhận           |
+| Xử lý lỗi          | Khôi phục khớp với tác vụ bị lỗi            | Giữ đầu vào, retry an toàn và chủ sở hữu rõ  |
+| Infinite scrolling | Bộ điều khiển trang tăng dần có bảo vệ      | Focus, vị trí quay lại, giới hạn và URL thật |
+| Chuỗi dài          | Layout co được và xuống dòng                | Giá trị đầy đủ, bản dịch, zoom và sao chép   |
+| Thân thiện mobile  | Trọn tác vụ trong không gian thay đổi       | Cảm ứng, bàn phím, lớp phủ và thay đổi mạng  |
+
+## Tách sự kiện khỏi cách hiển thị
+
+Request có thể đang chờ trong khi dữ liệu hữu ích đã hiển thị, và làm mới có thể lỗi mà không xóa kết quả trước đó.
+Gợi ý kết nối không chứng minh dịch vụ tới được, và timeout không chứng minh lần ghi đã bị từ chối.
+Chọn thông báo và hành động khả dụng từ hợp đồng thao tác thật và nhu cầu thông tin hiện tại của người dùng.
+
+Giao một chủ sở hữu cho việc khôi phục để một thao tác lỗi không sinh ra nhiều thông báo cạnh tranh.
+Giữ phản hồi cụ thể và đặt gần tác vụ bị ảnh hưởng, với quan hệ ngữ nghĩa và thông báo phù hợp.
+Giữ đầu vào người dùng và tránh di chuyển focus khi cập nhật nền định kỳ.
+
+## Kiểm thử tính liên tục lẫn việc hoàn thành
+
+| Tình huống                      | Quan sát                                              |
+| ------------------------------- | ----------------------------------------------------- |
+| Tải đầu và làm mới chậm         | Tiến trình riêng biệt, không có trạng thái rỗng giả   |
+| Lần ghi bị từ chối hoặc chưa rõ | Kết quả trung thực và hành động tiếp an toàn          |
+| Collection dài và nút Back      | Danh tính truy vấn, khoảng đã tải và chỗ đang đọc     |
+| Nội dung đã dịch dài            | Xuống dòng, xem giá trị đầy đủ và hành động dùng được |
+| Viewport nhỏ và bàn phím        | Trường nhập, lỗi và nút gửi đều hiển thị              |
+| Kết nối bị ngắt                 | Công việc được giữ và đường khôi phục dùng được       |
+
+Tải tăng dần kiểm soát số trang đã tải; virtualization kiểm soát số hàng được mount, và không cái nào một mình định nghĩa toàn bộ chính sách bộ nhớ.
+Infinite scrolling dùng chung với Pattern thường gặp và giữ một URL cùng một trạng thái tiến độ.
+Dùng kiểm tra trình duyệt lặp lại được kèm các tác vụ đại diện trên thiết bị thật và công nghệ hỗ trợ để kiểm chứng trọn luồng.
