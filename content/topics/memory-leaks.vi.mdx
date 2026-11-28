@@ -1,0 +1,114 @@
+---
+description: Tìm object bị giữ ngoài ý muốn và giải phóng subscription, timer cùng tài nguyên khi bên sở hữu kết thúc.
+visual: code
+related: [memoization, list-virtualization, event-handlers]
+---
+
+## Tóm tắt
+
+Memory leak giữ object sau khi ứng dụng không còn cần.
+Ghép tạo tài nguyên với cleanup rồi kiểm tra tăng trưởng giữ lại qua các luồng người dùng lặp.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Đồng hồ này giải phóng cả timer và subscription document khi unmount.
+
+```tsx
+import { useEffect, useState } from 'react';
+
+export function useLiveClock() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const update = () => setNow(Date.now());
+    update();
+    const timer = window.setInterval(update, 1000);
+    document.addEventListener('visibilitychange', update, {
+      signal: controller.signal,
+    });
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, []);
+  return now;
+}
+```
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Tìm tài nguyên bị giữ" steps={[
+  { title: 'Lặp luồng người dùng', note: 'Mở, dùng và đóng cùng tính năng nhiều lần' },
+  { title: 'So object được giữ', note: 'Phân biệt cấp phát tạm và hoạt động thu gom rác' },
+  { title: 'Lần theo đường giữ tham chiếu', note: 'Tìm bên sở hữu khiến object cũ còn tới được' },
+  { title: 'Giải phóng và kiểm tra', note: 'Sửa trách nhiệm sở hữu rồi lặp lại luồng' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- GC bỏ object không tới được, không phải không cần.
+- Dọn timer, listener, observer và subscription.
+- Giới hạn cache, bỏ tham chiếu cũ và DOM bị giữ.
+- Xác nhận bằng object còn giữ qua thời gian.
+
+## Cân nhắc
+
+| Cách          | Ưu điểm          | Hạn chế            |
+| ------------- | ---------------- | ------------------ |
+| Cleanup       | Chủ sở hữu rõ    | Mọi đường kết thúc |
+| Cache hữu hạn | Giới hạn giữ     | Công việc eviction |
+| Heap snapshot | Đường giữ object | Chuẩn bị luồng đo  |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Heap tăng có luôn là leak không?">
+
+Không: cache hợp lệ, cấp phát tạm và thời điểm GC đều có thể tăng một mẫu đo.
+Lặp cùng vòng đời, cho cleanup chạy và xem object cũ nào còn tới được thay vì dựa vào một con số bộ nhớ.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao DOM node đã xóa vẫn chiếm bộ nhớ?">
+
+Collection toàn cục, listener hoặc closure có thể giữ tham chiếu tới node hoặc con của nó.
+Xóa khỏi document chưa khiến GC thu gom được tới khi các tham chiếu giữ đó được giải phóng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Abort fetch có sửa mọi leak async không?">
+
+Không: nó có thể giải phóng công việc request, nhưng subscription, timer, cache được giữ và callback riêng có vòng đời khác.
+Kiểm tra sở hữu và cleanup từng tài nguyên, kể cả việc tiếp tục sau khi fetch hoàn tất.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+GC lần theo khả năng tới object từ root như biến toàn cục, callback hoạt động và tài nguyên trình duyệt quản lý.
+Heap snapshot và allocation timeline giúp nhận ra object còn sống khi bên sở hữu dự định đã kết thúc.
+Setup và teardown phải chịu được mount lặp, gồm kiểm tra development của React, thay vì dùng cờ giấu việc setup lặp.
+
+### Trường hợp biên
+
+- Cache có chủ đích vẫn có thể tăng mà không có giới hạn hữu ích.
+- Công cụ debug và tham chiếu console có thể tự giữ object đang kiểm tra.
+- Worker, socket và observer có thể giữ tài nguyên sau khi DOM bị xóa.
+
+### Lỗi thường gặp
+
+- Gỡ listener bằng tham chiếu hàm khác hoặc cấu hình capture không tương thích.
+- Coi component unmount là tự dọn mọi tài nguyên ngoài.
+- Dùng weak reference để che trách nhiệm sở hữu mơ hồ thay vì sửa nó.
+
+### Tài liệu tham khảo
+
+- [Sửa vấn đề bộ nhớ với Chrome DevTools](https://developer.chrome.com/docs/devtools/memory-problems)
+- [Cleanup effect trong React](https://react.dev/reference/react/useEffect)
+- [Quản lý bộ nhớ trên MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management)
+
+</DeepDive>

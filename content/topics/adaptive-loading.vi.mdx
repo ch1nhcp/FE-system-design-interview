@@ -1,0 +1,106 @@
+---
+description: Cung cấp trải nghiệm nền hữu ích và điều chỉnh việc tùy chọn theo lựa chọn người dùng, gợi ý khả năng hiện có.
+visual: code
+related: [adaptive-images, code-splitting, preloading-and-prefetching, mobile-friendliness]
+---
+
+## Tóm tắt
+
+Adaptive loading điều chỉnh việc tùy chọn theo tài nguyên và lựa chọn người dùng.
+Bắt đầu từ nền hữu ích, coi tín hiệu khả năng là gợi ý và giữ tác vụ thiết yếu cho mọi người.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Không tự tải video xem trước tùy chọn khi trình duyệt báo lựa chọn tiết kiệm dữ liệu.
+
+```ts
+type ConnectionHint = { saveData?: boolean };
+type NavigatorWithHint = Navigator & { connection?: ConnectionHint };
+
+function mayAutoLoadPreview(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const connection = (navigator as NavigatorWithHint).connection;
+  return connection?.saveData === false;
+}
+```
+
+Tín hiệu không biết giữ trải nghiệm nền thận trọng.
+Luôn có cách tải xem trước tường minh, hỗ trợ truy cập khi người dùng muốn.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Thích ứng khả năng dần" steps={[
+  { title: 'Trải nghiệm nền hữu ích', note: 'Tác vụ chính chạy không cần tính năng nặng tùy chọn' },
+  { title: 'Theo dõi gợi ý hiện có', note: 'Lựa chọn người dùng, trải nghiệm đo được và API hỗ trợ' },
+  { title: 'Chọn việc tùy chọn', note: 'Tránh media suy đoán, hiệu ứng nặng khi tài nguyên hạn chế' },
+  { title: 'Tôn trọng ý định người dùng', note: 'Cho phép chủ động nâng chất lượng và tiếp tục đo kết quả' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Trải nghiệm nền không phụ thuộc phát hiện khả năng.
+- Ưu tiên lựa chọn tường minh hơn phân loại thiết bị.
+- Feature-detect gợi ý; quy định trường hợp không biết.
+- Điều chỉnh phần phụ và đo trên thiết bị đại diện.
+
+## Cân nhắc
+
+| Cách       | Ưu điểm              | Hạn chế         |
+| ---------- | -------------------- | --------------- |
+| Nền cơ bản | Tác vụ chính tin cậy | Ít phần bổ sung |
+| Gợi ý      | Tinh chỉnh phần phụ  | Tín hiệu thô    |
+| Ghi đè     | Người dùng chọn      | Thêm điều khiển |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Màn hình nhỏ có nên nhận ít khả năng hơn?">
+
+Kích thước màn hình không xác định đáng tin sức mạnh CPU, chất lượng mạng hoặc nhu cầu người dùng.
+Dùng layout responsive cho hình học và chính sách riêng dựa trên bằng chứng cho hành vi tùy chọn tốn hiệu năng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Thiếu Network Information API thì sao?">
+
+Tính năng vẫn giữ trải nghiệm nền đã xác định, không throw hoặc giấu chức năng thiết yếu.
+Coi gợi ý thiếu là chưa biết, để ý định người dùng hoặc trải nghiệm đo được dẫn hướng tăng cường tùy chọn.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Chính sách có thể đổi trong một phiên không?">
+
+Có: kết nối hoặc lựa chọn có thể đổi, nhưng tránh chuyển đổi gây gián đoạn tác vụ đang làm.
+Áp dụng tại ranh giới có chủ đích và giữ lựa chọn người dùng, tài nguyên đã tải cùng công việc đang chạy.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Tách hành vi thiết yếu khỏi phần tăng cường tùy chọn và định nghĩa chính sách cho tín hiệu được hỗ trợ cùng lựa chọn tường minh.
+Có thể ngăn tải suy đoán, dùng media nhẹ hơn hoặc trì hoãn hiệu ứng thị giác tốn kém.
+Gợi ý khả năng thô có thể không có hoặc bị giới hạn vì riêng tư, nên không thể là đường duy nhất để sản phẩm hoạt động.
+
+### Trường hợp biên
+
+- Người dùng có thể chủ động chọn tài nguyên chất lượng cao dù mặc định tiết kiệm dữ liệu.
+- Giả định khả năng đã cache có thể cũ khi mạng đổi.
+- Đổi trải nghiệm client theo gợi ý chỉ có trong trình duyệt cần xử lý server và hydration cẩn thận.
+
+### Lỗi thường gặp
+
+- Dùng nhãn user-agent hoặc viewport làm toàn bộ hồ sơ hiệu năng.
+- Bỏ tác vụ thiết yếu khỏi trải nghiệm bị coi là cấu hình yếu.
+- Tải tài nguyên nặng trước khi quyết định không hiển thị nó.
+
+### Tài liệu tham khảo
+
+- [Adaptive loading trên web.dev](https://web.dev/articles/adaptive-loading-cds-2019)
+- [NetworkInformation.saveData trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation/saveData)
+- [Progressive enhancement trên MDN](https://developer.mozilla.org/en-US/docs/Glossary/Progressive_Enhancement)
+
+</DeepDive>

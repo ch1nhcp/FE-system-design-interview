@@ -1,0 +1,105 @@
+---
+description: Bắt đầu tải tài nguyên có khả năng cần sớm hơn mà không để tải suy đoán lấn át nội dung hiện tại.
+visual: code
+related: [loading-sequence, above-the-fold, code-splitting, preload-link]
+---
+
+## Tóm tắt
+
+Preload phát hiện sớm tài nguyên trang hiện tại; prefetch dự đoán nhu cầu tương lai.
+Dùng ít gợi ý có mục tiêu và kiểm tra khả năng dùng lại cùng tác động lên critical path.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Khớp preload với request sử dụng sau đó để dùng lại được.
+
+```html
+<!-- Font trang hiện tại, nếu không sẽ được phát hiện muộn qua CSS. -->
+<link rel="preload" href="/fonts/ui.woff2" as="font" type="font/woff2" crossorigin />
+
+<!-- Ảnh thực sự quan trọng, đã có trong HTML ban đầu. -->
+<img src="/hero.webp" width="1200" height="600" fetchpriority="high" alt="Bảng điều khiển khóa học" />
+
+<!-- Tài liệu tĩnh có thể cần sau; trình duyệt có thể trì hoãn hoặc bỏ qua. -->
+<link rel="prefetch" href="/next-lesson.html" />
+```
+
+Ảnh đã có trong HTML có thể cần chỉnh priority thay vì thêm preload.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Chọn gợi ý tài nguyên" steps={[
+  { title: 'Trang hiện tại có cần?', note: 'Tìm tài nguyên chặn nội dung hữu ích' },
+  { title: 'Phát hiện muộn?', note: 'Preload đúng tài nguyên nếu nó ẩn sau fetch khác' },
+  { title: 'Điều hướng tương lai?', note: 'Prefetch có chọn lọc khi khả năng dùng cao' },
+  { title: 'Kiểm tra dùng lại và priority', note: 'Kiểm tra thuộc tính request, thời gian và byte thừa' },
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Preload cho tài nguyên trang hiện tại phát hiện muộn.
+- Prefetch là suy đoán, có thể không được dùng.
+- Khớp URL, đích và chế độ credential hoặc CORS.
+- Preload không tự chạy script; tránh tranh băng thông.
+
+## Cân nhắc
+
+| Gợi ý    | Ưu điểm        | Hạn chế                 |
+| -------- | -------------- | ----------------------- |
+| Preload  | Phát hiện sớm  | Tốn băng thông hiện tại |
+| Prefetch | Điều hướng sau | Có thể thừa byte        |
+| Priority | Thứ tự tốt hơn | Trình duyệt quyết định  |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao preload có thể tải tài nguyên hai lần?">
+
+Gợi ý và request sử dụng có thể khác URL, đích tài nguyên hoặc chế độ credential.
+Kiểm tra dùng lại trong network panel; gợi ý ảnh responsive phải chọn cùng candidate với ảnh render.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có nên preload mọi tài nguyên không?">
+
+Không: tải sớm mọi thứ phá ưu tiên vốn làm vài gợi ý quan trọng có giá trị.
+Chọn tài nguyên thực sự chặn trải nghiệm hiện tại và xác minh dưới băng thông hạn chế.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Khi nào prefetch chunk tính năng?">
+
+Khi ý định điều hướng hoặc tương tác đủ rõ, như focus hay hover có chủ đích, và tải xuống không lấn át việc hiện tại.
+Framework có thể đã prefetch route; tránh lặp lại chính sách đó một cách máy móc.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Resource hint làm lộ dependency trước khi trình duyệt tự nhiên phát hiện chúng.
+Phát hiện, fetch priority và thực thi là các bước riêng: tài nguyên biết sớm vẫn có thể xếp sau việc quan trọng hoặc cần thực thi về sau.
+Module script có `modulepreload` để tải theo module; `preload` thường không thay thế mọi hành vi tải module.
+
+### Trường hợp biên
+
+- Preload font cần chế độ CORS khớp, kể cả cách dùng font cùng origin phổ biến.
+- Preload ảnh responsive có thể chọn sai kích thước nếu thiếu thông tin chọn nguồn tương ứng.
+- Lựa chọn tiết kiệm dữ liệu hoặc chính sách trình duyệt có thể ngăn việc suy đoán.
+
+### Lỗi thường gặp
+
+- Tải route tùy chọn trước khi ảnh hero hiện tại có băng thông.
+- Preload URL khác URL asset đã tối ưu sẽ dùng.
+- Coi gợi ý priority là bảo đảm lập lịch.
+
+### Tài liệu tham khảo
+
+- [Preload trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preload)
+- [Prefetch trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/prefetch)
+- [Fetch Priority trên web.dev](https://web.dev/articles/fetch-priority)
+
+</DeepDive>

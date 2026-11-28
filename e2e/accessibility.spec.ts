@@ -24,6 +24,10 @@ const paths = [
   '/vi/topics/retries',
   '/vi/topics/race-conditions',
   '/vi/topics/offline-usage',
+  '/vi/topics/debouncing-and-throttling',
+  '/vi/topics/loading-sequence',
+  '/vi/topics/list-virtualization',
+  '/vi/topics/core-web-vitals',
 ];
 
 for (const theme of ['light', 'dark']) {

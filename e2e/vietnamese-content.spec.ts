@@ -36,6 +36,23 @@ const networking = [
   'caching-and-expiry',
 ];
 
+const performance = [
+  'code-splitting',
+  'tree-shaking',
+  'preloading-and-prefetching',
+  'list-virtualization',
+  'compression',
+  'loading-sequence',
+  'above-the-fold',
+  'debouncing-and-throttling',
+  'memoization',
+  'memory-leaks',
+  'dom-batching',
+  'reflows-and-repaints',
+  'adaptive-loading',
+  'core-web-vitals',
+];
+
 test('reads the complete real-time section in Vietnamese without a fallback notice', async ({ page }) => {
   for (const topic of realtime) {
     await page.goto(`/vi/topics/${topic}`);
@@ -56,9 +73,10 @@ test('reads the complete real-time section in Vietnamese without a fallback noti
 });
 
 test('keeps every translated summary within one desktop screen', async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
   test.skip(isMobile, 'The desktop summary and sticky panel are checked at 1440px');
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const topic of [...realtime, ...foundations, ...apis, ...networking]) {
+  for (const topic of [...realtime, ...foundations, ...apis, ...networking, ...performance]) {
     await page.goto(`/vi/topics/${topic}`);
     await page.evaluate(() => document.fonts.ready);
     const start = await page.getByRole('heading', { name: 'Tóm tắt', exact: true }).boundingBox();
@@ -90,8 +108,9 @@ test('searches translated questions and studies translated flashcard answers', a
 });
 
 test('keeps translated lessons and the overview readable at 320px', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 320, height: 900 });
-  for (const topic of [...realtime, ...foundations, ...apis, ...networking]) {
+  for (const topic of [...realtime, ...foundations, ...apis, ...networking, ...performance]) {
     await page.goto(`/vi/topics/${topic}`);
     await expect(page.getByRole('heading', { name: 'Tóm tắt', exact: true })).toBeVisible();
     const codeTab = page.getByRole('tab', { name: 'Code', exact: true });
@@ -125,6 +144,11 @@ for (const { group, topics, overviews } of [
     group: 'Networking',
     topics: networking,
     overviews: [['networking', 'Kết hợp các biện pháp bảo vệ']],
+  },
+  {
+    group: 'Performance',
+    topics: performance,
+    overviews: [['performance', 'Chẩn đoán trước khi chọn']],
   },
 ]) {
   test(`reads ${group} with translated examples and metadata`, async ({ page }) => {
@@ -226,5 +250,23 @@ test('shares Vietnamese optimistic progress and searches recoverable offline wor
   ).toHaveAttribute('lang', 'vi');
   await page.getByRole('button', { name: 'Xem đáp án', exact: true }).click();
   await expect(page.locator('#flashcard-answer')).toContainText('kết quả request thật');
+  await expect(page.locator('#flashcard-answer')).toHaveAttribute('lang', 'vi');
+});
+
+test('finds Vietnamese performance guidance and studies its field-versus-lab answer', async ({ page }) => {
+  await page.goto('/vi');
+  await page.getByRole('button', { name: /Tìm chủ đề/ }).click();
+  await page.getByRole('combobox', { name: 'Tìm chủ đề', exact: true }).fill('INP thực địa');
+  await page.getByRole('option', { name: /Core Web Vitals/ }).click();
+  await expect(page).toHaveURL('/vi/topics/core-web-vitals');
+  await page.getByRole('button', { name: 'Cần ôn lại', exact: true }).click();
+  await page.goto('/vi/flashcards');
+  await page.getByRole('radio', { name: 'Cần ôn lại', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Vì sao dữ liệu thực địa khác lab?', exact: true })).toHaveAttribute(
+    'lang',
+    'vi',
+  );
+  await page.getByRole('button', { name: 'Xem đáp án', exact: true }).click();
+  await expect(page.locator('#flashcard-answer')).toContainText('không coi điểm số là phép đo đầy đủ');
   await expect(page.locator('#flashcard-answer')).toHaveAttribute('lang', 'vi');
 });

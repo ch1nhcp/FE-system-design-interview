@@ -1,0 +1,108 @@
+---
+description: Giảm byte truyền bằng content encoding được thương lượng, tách lợi ích truyền tải khỏi chi phí thực thi.
+visual: code
+related: [tree-shaking, image-formats, caching-and-expiry, loading-sequence]
+---
+
+## Tóm tắt
+
+Compression giảm byte truyền bằng encoding mà client hỗ trợ.
+Đo mức tiết kiệm cùng chi phí encode và công việc sau giải nén.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Trình duyệt thông báo encoding hỗ trợ; server chọn biểu diễn tương thích.
+
+```http
+GET /assets/app.abc123.js HTTP/1.1
+Accept-Encoding: br, gzip
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/javascript
+Content-Encoding: br
+Vary: Accept-Encoding
+Cache-Control: public, max-age=31536000, immutable
+```
+
+Chính sách cache dài giả định URL asset bất biến có hash nội dung.
+Nếu có `Content-Length`, nó mô tả số byte body đã encode.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Phân phối biểu diễn nén" steps={[
+  { title: 'Chọn byte nguồn hữu ích', note: 'Bỏ công việc không dùng trước khi encode' },
+  { title: 'Thương lượng encoding', note: 'Khớp hỗ trợ client và khả năng server' },
+  { title: 'Truyền body nén', note: 'Cache phân biệt biểu diễn được chọn' },
+  { title: 'Giải mã và thực thi', note: 'Trình duyệt vẫn parse và thực thi nội dung' },
+]} highlight={2} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Nén HTML, CSS, JavaScript và JSON phù hợp.
+- Thương lượng encoding, tách biến thể cache đúng.
+- Có thể nén sẵn asset bất biến; media nén sẵn ít lợi.
+- Byte truyền ít không loại bỏ thực thi JavaScript.
+
+## Cân nhắc
+
+| Cách          | Ưu điểm     | Hạn chế          |
+| ------------- | ----------- | ---------------- |
+| Nén sẵn       | Phục vụ rẻ  | Build và lưu trữ |
+| Theo yêu cầu  | Output mới  | Chi phí CPU      |
+| Tỷ lệ cao hơn | Ít byte hơn | Công việc encode |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Compression khác minification thế nào?">
+
+Minification viết lại mã nguồn để bỏ cú pháp và khoảng trắng không cần; HTTP compression encode biểu diễn kết quả để truyền tải.
+Hai cách kết hợp được, còn tree shaking loại riêng hành vi chương trình không cần thiết.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao JavaScript nén vẫn có thể chậm?">
+
+Sau truyền tải, trình duyệt vẫn giải nén, parse, compile và thực thi code được giữ lại.
+Payload mạng nhỏ vẫn có thể đi cùng công việc main thread nặng; kiểm tra trace thực thi cùng kích thước truyền.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có gzip lại mọi ảnh không?">
+
+Thường không: nhiều định dạng ảnh đã nén hiệu quả.
+Chọn kích thước, định dạng và chất lượng phù hợp trước, rồi đo encoding bổ sung có tiết kiệm đủ byte để đáng chi phí không.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Client gửi content encoding chấp nhận được, server trả biểu diễn encode tương thích qua `Content-Encoding`.
+Cache trung gian phải phân biệt biến thể để không gửi encoding mà client không giải mã được.
+Hash nội dung và validator biểu diễn phải đúng giữa các biến thể encode và bản deploy.
+
+### Trường hợp biên
+
+- Nén phản hồi nhỏ có thể tiết kiệm ít hoặc còn tăng kích thước.
+- Middleware nén có thể vô tình buffer phản hồi stream, thay đổi thời điểm nội dung hữu ích xuất hiện.
+- Trộn bí mật với dữ liệu kẻ tấn công điều khiển trong phản hồi nén có thể tạo rủi ro side channel trong ngữ cảnh nhạy cảm.
+
+### Lỗi thường gặp
+
+- So kích thước mã nguồn chưa nén với kích thước truyền đã nén như cùng một đại lượng.
+- Trả body nén nhưng thiếu metadata encoding.
+- Dùng cache immutable cho URL asset có thể đổi.
+
+### Tài liệu tham khảo
+
+- [Compression HTTP trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Compression)
+- [Content-Encoding trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Encoding)
+- [Vary trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Vary)
+
+</DeepDive>

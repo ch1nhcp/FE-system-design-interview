@@ -24,6 +24,7 @@ describe.each([
   'backend-apis',
   'component-apis',
   'networking',
+  'performance',
 ] as const)('completed Vietnamese section: %s', (slug) => {
   it('has a translated overview and every registered lesson', () => {
     expect(sectionFiles).toContain(`${slug}.vi.mdx`);

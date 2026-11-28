@@ -1,0 +1,108 @@
+---
+description: Hiểu chi phí style, layout, paint và compositing để tối ưu đúng nút thắt của cập nhật thị giác.
+visual: diagram
+related: [dom-batching, above-the-fold, core-web-vitals, list-virtualization]
+---
+
+## Tóm tắt
+
+Layout tính hình học, paint ghi nhận diện mạo, compositing ghép frame.
+Profile đúng giai đoạn render trước khi chọn tối ưu.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Công việc render trình duyệt" steps={[
+  { title: 'Style', note: 'Xác định quy tắc trình bày được áp dụng' },
+  { title: 'Layout', note: 'Tính vị trí và kích thước khi hình học không còn hợp lệ' },
+  { title: 'Paint', note: 'Ghi nhận nội dung thị giác ở vùng ảnh hưởng' },
+  { title: 'Composite', note: 'Ghép layer để hiển thị' },
+]} highlight={1} />
+</VisualTab>
+<VisualTab kind="code">
+
+Dịch chuyển thị giác có thể tránh đổi hình học luồng document.
+Có chỉ chạy ở compositor hay không phụ thuộc trang và trình duyệt thực tế.
+
+```ts
+function slideIn(element: HTMLElement) {
+  const animation = element.animate(
+    [
+      { transform: 'translateX(-16px)', opacity: 0 },
+      { transform: 'translateX(0)', opacity: 1 },
+    ],
+    { duration: 180, easing: 'ease-out' },
+  );
+  return () => animation.cancel();
+}
+```
+
+Bỏ chuyển động hoặc dùng cách thay thế phù hợp khi người dùng muốn giảm chuyển động.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Đổi hình học có thể làm cũ layout phần liên quan.
+- Đọc hình học có thể ép layout đồng bộ.
+- Paint phụ thuộc diện tích và độ phức tạp thị giác.
+- Transform có thể tránh layout; layer vẫn tốn bộ nhớ.
+
+## Cân nhắc
+
+| Cách           | Ưu điểm              | Hạn chế           |
+| -------------- | -------------------- | ----------------- |
+| Hình học luồng | Đổi bố cục           | Phạm vi việc rộng |
+| Transform      | Chuyển động thị giác | Không đổi luồng   |
+| Layer          | Tách công việc       | Bộ nhớ và setup   |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Layout khác paint thế nào?">
+
+Layout xác định vị trí và kích thước; paint mô tả diện mạo nội dung bị ảnh hưởng.
+Đổi màu có thể cần paint nhưng không đổi hình học; đổi kích thước có thể cần cả layout và paint.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Animation transform có luôn miễn phí không?">
+
+Không: thuộc tính hợp compositor có thể tránh layout, nhưng setup layer, rasterization, hiệu ứng và áp lực bộ nhớ vẫn ảnh hưởng.
+Xác nhận đường render và hành vi frame trong trace trên thiết bị đại diện.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Khi nào dùng will-change?">
+
+Chỉ cho trường hợp cụ thể đã đo thấy chuẩn bị trước có lợi, và giới hạn vòng đời khi có thể.
+Áp dụng rộng có thể tạo layer và dùng bộ nhớ không cần mà không cải thiện nút thắt thật.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Thay đổi làm công việc render mất hiệu lực; trình duyệt thực hiện các giai đoạn cần để tạo frame tiếp đúng.
+Không phải cập nhật nào cũng chạy mọi giai đoạn; đọc hình học có thể kéo việc trì hoãn vào lúc JavaScript thực thi.
+Dùng performance trace, paint flashing và kiểm tra layer để nối hiện tượng giật người dùng thấy với giai đoạn cụ thể.
+
+### Trường hợp biên
+
+- Transform đổi tọa độ thị giác nhưng không dời các box luồng xung quanh vào vị trí mới.
+- Blur lớn, shadow và nội dung raster mới lộ có thể làm chuyển động trông đơn giản trở nên tốn kém.
+- Layout shift là chỉ số trải nghiệm có quy tắc riêng, không phải số lần tính layout.
+
+### Lỗi thường gặp
+
+- Gọi mọi cập nhật thị giác là reflow.
+- Đồng nhất đường compositor với không tốn tài nguyên.
+- Thêm gợi ý GPU mà không kiểm tra số layer và áp lực bộ nhớ.
+
+### Tài liệu tham khảo
+
+- [Hiệu năng render trên web.dev](https://web.dev/articles/rendering-performance)
+- [Tránh forced layout trên web.dev](https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing)
+- [will-change trên MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/will-change)
+
+</DeepDive>

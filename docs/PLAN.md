@@ -225,16 +225,17 @@ The final standards and spec reviews have no unresolved findings.
 
 ## Phase 6 progress
 
-| Batch     | Sections                       | New unique topics | Overviews | Status    |
-| --------- | ------------------------------ | ----------------- | --------- | --------- |
-| 1         | Real-time updates              | 4                 | 1         | Merged    |
-| 2         | Architecture, State management | 9                 | 2         | In review |
-| 3         | Back end APIs, Component APIs  | 9                 | 2         | In review |
-| 4         | Networking techniques          | 8                 | 1         | In review |
-| 5         | Performance                    | 14 planned        | 1 planned | Next      |
-| Remaining | The other 7 sections           | 37 planned        | 7 planned | Pending   |
+| Batch     | Sections                       | New unique topics | Overviews | Status      |
+| --------- | ------------------------------ | ----------------- | --------- | ----------- |
+| 1         | Real-time updates              | 4                 | 1         | Merged      |
+| 2         | Architecture, State management | 9                 | 2         | In review   |
+| 3         | Back end APIs, Component APIs  | 9                 | 2         | In review   |
+| 4         | Networking techniques          | 8                 | 1         | In review   |
+| 5         | Performance                    | 14                | 1         | In progress |
+| 6         | Images, Accessibility          | 12 planned        | 2 planned | Next        |
+| Remaining | The other 5 sections           | 25 planned        | 5 planned | Pending     |
 
-Vietnamese coverage is now 30 of 81 unique topics and 6 of 14 section overviews in the working branch.
+Vietnamese coverage is now 44 of 81 unique topics and 7 of 14 section overviews in the working branch.
 Shared topics reuse one translation, including Event sourcing under both State management and Common patterns.
 Case studies remain outside the completion goal.
 
@@ -302,3 +303,10 @@ All 26 distinct reference URLs in this batch return HTTP 200.
 Desktop light/dark and 320-pixel mobile screenshots were checked for both animations, offline flow, cache code and the overview.
 The search regression now selects the named SSE result for an explicit query instead of assuming its rank in an expanding translated corpus.
 Standards and spec reviews report zero actionable findings.
+
+Batch 5 translates the fourteen new Performance lessons and its diagnostic overview.
+Optimistic updates reuses the existing Networking translation.
+The text preserves distinctions between transferred bytes and execution, resource discovery and priority, cache retention and correctness, and field measurements and lab diagnostics.
+Code, diagram explanations, interview answers and reference labels are translated while technical identifiers and API behavior remain intact.
+The three Performance animation families retain their existing Vietnamese captions and gain localized step and restart coverage.
+Content and reading tests require all Performance translations; search and flashcards exercise the translated Core Web Vitals material.
