@@ -90,7 +90,7 @@ export default async function TopicPage({ params }: Props) {
           {sections.map((section, index) => (
             <span key={section.slug}>
               {index > 0 && ', '}
-              <Link href={`/sections/${section.slug}`} className={`text-foreground ${linkClassName}`}>
+              <Link href={`/sections/${section.slug}`} className={`text-foreground underline ${linkClassName}`}>
                 {tSections(`${section.slug}.title`)}
               </Link>
             </span>
