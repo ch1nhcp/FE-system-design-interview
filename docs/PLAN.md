@@ -229,10 +229,12 @@ The final standards and spec reviews have no unresolved findings.
 | --------- | ------------------------------ | ----------------- | --------- | --------- |
 | 1         | Real-time updates              | 4                 | 1         | Merged    |
 | 2         | Architecture, State management | 9                 | 2         | In review |
-| 3         | Back end APIs, Component APIs  | 9 planned         | 2 planned | Next      |
-| Remaining | The other 9 sections           | 59 planned        | 9 planned | Pending   |
+| 3         | Back end APIs, Component APIs  | 9                 | 2         | In review |
+| 4         | Networking techniques          | 8                 | 1         | In review |
+| 5         | Performance                    | 14 planned        | 1 planned | Next      |
+| Remaining | The other 7 sections           | 37 planned        | 7 planned | Pending   |
 
-Vietnamese coverage is now 13 of 81 unique topics and 3 of 14 section overviews in the working branch.
+Vietnamese coverage is now 30 of 81 unique topics and 6 of 14 section overviews in the working branch.
 Shared topics reuse one translation, including Event sourcing under both State management and Common patterns.
 Case studies remain outside the completion goal.
 
@@ -270,3 +272,33 @@ All 81 English summaries and all 13 available Vietnamese summaries pass the desk
 The newly compacted English summaries stay below 788 pixels locally, and the translated summaries stay below 795 pixels, preserving the Linux CI headroom.
 Desktop light/dark and 320-pixel mobile screenshots were checked for code, diagrams and both translated overviews.
 The standards review has no findings; the spec review's ISR call-site timing finding was corrected in both languages and rechecked with no unresolved findings.
+
+Batch 3 translates all five Back end APIs lessons, all four Component APIs lessons and their two overviews.
+It preserves the original API contracts, code languages and reference URLs while translating explanations, diagrams, example feedback and interview answers.
+Identifiers, HTTP headers and GraphQL operation syntax remain intact.
+Server-enforced permissions, cursor scope, idempotency and component state ownership retain their explicit boundaries.
+Content tests make both translated sections mandatory, and reading tests verify Vietnamese content, schema language, diagrams, code and deep-dive references.
+Search and flashcards use the translated authorization question and answer; the former component fallback test now expects actual Vietnamese content.
+Desktop summary and 320-pixel reading checks cover all 22 available Vietnamese lessons.
+
+Batch 3 validation passes the production build, type-check, lint and formatting gates.
+All 1,066 unit tests pass with 94.49% line coverage, and all 239 desktop/mobile E2E tests pass with thirteen device-specific skips.
+The nine new Vietnamese summaries measure at most 782 pixels locally, preserving the Linux CI headroom.
+All 32 distinct reference URLs in this batch return HTTP 200.
+Desktop light/dark and 320-pixel mobile screenshots were checked for API diagrams, code and both section overviews.
+Standards and spec reviews report zero actionable findings.
+
+Batch 4 translates all eight Networking lessons and the section overview.
+Retry and race-condition examples reuse the existing localized animations.
+The content distinguishes request cancellation from server rollback, debounce from result guards, per-attempt timeout from overall deadlines, and local persistence from server confirmation.
+HTTP cache headers, retry budgets, generation counters and outbox identifiers retain the original contracts.
+Optimistic updates reuses one translated URL and progress state in both Networking and Performance.
+Content and browser tests require the translated section, and Vietnamese search and flashcards exercise the offline recovery material.
+
+Batch 4 validation passes the production build, type-check, lint and formatting gates.
+All 1,141 unit tests pass with 94.49% line coverage, and all 247 desktop/mobile E2E tests pass with thirteen device-specific skips.
+The eight new Vietnamese summaries measure at most 782 pixels locally.
+All 26 distinct reference URLs in this batch return HTTP 200.
+Desktop light/dark and 320-pixel mobile screenshots were checked for both animations, offline flow, cache code and the overview.
+The search regression now selects the named SSE result for an explicit query instead of assuming its rank in an expanding translated corpus.
+Standards and spec reviews report zero actionable findings.

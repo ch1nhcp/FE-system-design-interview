@@ -19,6 +19,11 @@ const paths = [
   '/topics/normalized-state',
   '/vi/topics/normalized-state',
   '/vi/topics/flux-architecture',
+  '/vi/topics/authentication',
+  '/vi/topics/render-props',
+  '/vi/topics/retries',
+  '/vi/topics/race-conditions',
+  '/vi/topics/offline-usage',
 ];
 
 for (const theme of ['light', 'dark']) {
