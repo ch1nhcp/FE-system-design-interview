@@ -15,7 +15,7 @@ const TOPICS = [
 
 test.describe('SEO and user experience batch', () => {
   for (const topic of TOPICS) {
-    test(`reads ${topic.slug} and its English fallback`, async ({ page, isMobile }) => {
+    test(`reads ${topic.slug} in both languages`, async ({ page, isMobile }) => {
       if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/sections/${topic.section}`);
       const overview = topic.section === 'seo' ? 'Make public content discoverable' : 'Keep the task recoverable';
@@ -47,8 +47,8 @@ test.describe('SEO and user experience batch', () => {
       await page.getByText('Deep dive', { exact: true }).click();
       await expect(page.getByRole('heading', { name: 'References', exact: true })).toBeVisible();
       await page.goto(`/vi/topics/${topic.slug}`);
-      await expect(page.getByRole('note')).toBeVisible();
-      await expect(page.locator('[lang="en"]').getByRole('heading', { name: 'TL;DR', exact: true })).toBeVisible();
+      await expect(page.getByRole('note')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Tóm tắt', exact: true })).toBeVisible();
     });
   }
 

@@ -7,7 +7,7 @@ Every checklist topic gets its own cheatsheet page with examples, diagrams and a
 
 - Depth: each topic is a one-screen cheatsheet, followed by a collapsed "Deep dive" section.
 - Visuals: every topic page has a visual panel next to the cheatsheet with an animation, a diagram or a code example.
-- Language: English content first. Vietnamese UI stays; topic pages without a Vietnamese translation show the English content with a notice.
+- Language: English and Vietnamese content are both required for every topic and section overview. The English-fallback notice used during Phase 6 was removed once every translation existed; a missing translation now fails the build.
 - The full completion goal includes Vietnamese topic content and section overviews after the core phases.
 - Case studies remain out of scope.
 - Content is original. The GreatFrontEnd cheatsheet only provides the checklist structure and is credited as the source.
@@ -225,17 +225,19 @@ The final standards and spec reviews have no unresolved findings.
 
 ## Phase 6 progress
 
-| Batch     | Sections                       | New unique topics | Overviews | Status      |
-| --------- | ------------------------------ | ----------------- | --------- | ----------- |
-| 1         | Real-time updates              | 4                 | 1         | Merged      |
-| 2         | Architecture, State management | 9                 | 2         | In review   |
-| 3         | Back end APIs, Component APIs  | 9                 | 2         | In review   |
-| 4         | Networking techniques          | 8                 | 1         | In review   |
-| 5         | Performance                    | 14                | 1         | In progress |
-| 6         | Images, Accessibility          | 12 planned        | 2 planned | Next        |
-| Remaining | The other 5 sections           | 25 planned        | 5 planned | Pending     |
+| Batch | Sections                        | New unique topics | Overviews | Status                  |
+| ----- | ------------------------------- | ----------------- | --------- | ----------------------- |
+| 1     | Real-time updates               | 4                 | 1         | Merged                  |
+| 2     | Architecture, State management  | 9                 | 2         | Merged                  |
+| 3     | Back end APIs, Component APIs   | 9                 | 2         | Merged (stacked branch) |
+| 4     | Networking techniques           | 8                 | 1         | Merged (stacked branch) |
+| 5     | Performance                     | 14                | 1         | In review               |
+| 6     | Images, Accessibility           | 12                | 2         | In review               |
+| 7     | SEO, User experience            | 10                | 2         | In review               |
+| 8     | Security, i18n, Common patterns | 15                | 3         | In review               |
 
-Vietnamese coverage is now 44 of 81 unique topics and 7 of 14 section overviews in the working branch.
+Vietnamese coverage is now 81 of 81 unique topics and 14 of 14 section overviews in the working branch.
+Batches 3 and 4 merged into stacked feature branches rather than `main`, so they land on `main` together with batches 5 to 8.
 Shared topics reuse one translation, including Event sourcing under both State management and Common patterns.
 Case studies remain outside the completion goal.
 
@@ -246,7 +248,6 @@ Code comments and sample strings are translated, while identifiers, APIs and pro
 Reference links keep their English URLs with Vietnamese link text.
 Content tests require every lesson and overview in completed Vietnamese sections and check visual types, related topics, question counts, code-block languages, reference URLs and translated heading hierarchy.
 Flashcard tests build cards from every topic file, including translations.
-The fallback notice E2E test uses a topic that is still untranslated.
 
 Batch 1 validation passed 892 unit tests with 94.48% line coverage and 225 E2E tests, with eleven device-specific skips.
 Linux CI rendered text slightly taller than macOS, so a locally measured 819-pixel page failed the 820-pixel limit in CI.
@@ -310,3 +311,19 @@ The text preserves distinctions between transferred bytes and execution, resourc
 Code, diagram explanations, interview answers and reference labels are translated while technical identifiers and API behavior remain intact.
 The three Performance animation families retain their existing Vietnamese captions and gain localized step and restart coverage.
 Content and reading tests require all Performance translations; search and flashcards exercise the translated Core Web Vitals material.
+
+Batches 6 to 8 translate the remaining 37 lessons and seven overviews: Images, Accessibility, SEO, User experience, Security, i18n and Common patterns.
+Heading hierarchy, Infinite scrolling and Event sourcing keep one shared translation and one progress state.
+Code samples translate visible strings and comments; the i18n samples also show Vietnamese conventions, such as a plural message with only the `other` category and VND having no minor unit.
+Overview text uses the section names shown in the Vietnamese navigation, such as Accessibility and Pattern thường gặp.
+
+With every translation present, the fallback path was removed rather than left untested.
+`getTopicContent` throws when a non-default locale would silently receive English, so the build fails instead of publishing English under a Vietnamese URL.
+The `translationMissing` message, the fallback notice and the `lang="en"` wrappers on the topic page are gone, and search, flashcards and JSON-LD always report the requested locale.
+Content tests now require a translation of every registered lesson and overview for every non-default locale.
+The Vietnamese E2E suite derives its topic lists from the registry, checks all 81 summaries against the desktop budget and the 320-pixel layout, and reads every section with translated examples and overviews.
+
+Summary height was checked with a production build at 1440 by 900 before E2E.
+Translated TL;DR paragraphs wrap more than English, so several were shortened to two lines; two trade-off tables were shortened where cells wrapped.
+All 81 Vietnamese summaries stay at or below 795 pixels locally, preserving the Linux CI headroom.
+All 111 distinct reference URLs in the new translations return HTTP 200.

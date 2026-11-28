@@ -17,22 +17,19 @@ const EM_DASH = String.fromCodePoint(0x20_14);
 const topicFiles = readdirSync(TOPICS_DIR);
 const sectionFiles = readdirSync(SECTIONS_DIR);
 
-describe.each([
-  'real-time-updates',
-  'architecture',
-  'state-management',
-  'backend-apis',
-  'component-apis',
-  'networking',
-  'performance',
-] as const)('completed Vietnamese section: %s', (slug) => {
-  it('has a translated overview and every registered lesson', () => {
-    expect(sectionFiles).toContain(`${slug}.vi.mdx`);
-    for (const topic of getSection(slug)?.topics ?? []) {
-      expect(topicFiles).toContain(`${topic}.vi.mdx`);
-    }
-  });
-});
+const TRANSLATED_LOCALES = routing.locales.filter((locale) => locale !== routing.defaultLocale);
+
+describe.each(SECTIONS.flatMap(({ slug }) => TRANSLATED_LOCALES.map((locale) => [slug, locale] as const)))(
+  'translated section %s (%s)',
+  (slug, locale) => {
+    it('has a translated overview and every registered lesson', () => {
+      expect(sectionFiles, `missing content/sections/${slug}.${locale}.mdx`).toContain(`${slug}.${locale}.mdx`);
+      for (const topic of getSection(slug)?.topics ?? []) {
+        expect(topicFiles, `missing content/topics/${topic}.${locale}.mdx`).toContain(`${topic}.${locale}.mdx`);
+      }
+    });
+  },
+);
 
 describe.each(SECTIONS.map(({ slug }) => slug))('completed English section: %s', (slug) => {
   it('has a cheatsheet for every registered topic', () => {

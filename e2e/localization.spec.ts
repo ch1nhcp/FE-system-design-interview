@@ -15,14 +15,14 @@ test.describe('localization', () => {
     await expect(page.getByRole('checkbox', { name: 'Đã học: Server-side rendering (SSR)' })).toBeChecked();
   });
 
-  test('shows English content with a notice when a topic is not translated', async ({ page }) => {
+  test('serves every lesson in Vietnamese under the Vietnamese URL', async ({ page }) => {
     await page.goto('/vi/topics/https');
 
-    await expect(page.getByRole('note')).toHaveText(
-      'Chủ đề này chưa có bản tiếng Việt nên đang hiển thị bằng tiếng Anh.',
-    );
-    await expect(page.getByRole('heading', { level: 2, name: 'TL;DR' })).toBeVisible();
-    await expect(page.locator('[lang="en"]').first()).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+    await expect(page.getByRole('note')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Tóm tắt', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'TL;DR', exact: true })).toHaveCount(0);
+    await expect(page.locator('main [lang="en"]')).toHaveCount(0);
   });
 
   test('shows no notice in English', async ({ page }) => {

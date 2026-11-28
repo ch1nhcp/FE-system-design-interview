@@ -28,6 +28,10 @@ const paths = [
   '/vi/topics/loading-sequence',
   '/vi/topics/list-virtualization',
   '/vi/topics/core-web-vitals',
+  '/vi/topics/visual-accessibility',
+  '/vi/topics/right-to-left',
+  '/vi/topics/csp',
+  '/vi/sections/i18n',
 ];
 
 for (const theme of ['light', 'dark']) {

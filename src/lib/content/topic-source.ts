@@ -41,10 +41,12 @@ export type TopicPage = NonNullable<ReturnType<typeof topicSource.getPage>>;
 
 export type TopicContent = {
   page: TopicPage;
-  /** True when the locale has no translation and the English content is shown instead. */
-  isFallback: boolean;
 };
 
+/**
+ * Every registered topic is published in every locale, so a missing translation fails the build
+ * instead of silently serving English under a translated URL.
+ */
 export function getTopicContent(slug: TopicSlug, locale: Locale): TopicContent | null {
   const page = topicSource.getPage([slug], locale);
   if (!page) {
@@ -53,9 +55,11 @@ export function getTopicContent(slug: TopicSlug, locale: Locale): TopicContent |
 
   // Fumadocs falls back to English transparently and still reports the requested locale, so compare the data.
   const englishPage = topicSource.getPage([slug], routing.defaultLocale);
-  const isFallback = locale !== routing.defaultLocale && page.data === englishPage?.data;
+  if (locale !== routing.defaultLocale && page.data === englishPage?.data) {
+    throw new Error(`Missing ${locale} translation: content/topics/${slug}.${locale}.mdx`);
+  }
 
-  return { page, isFallback };
+  return { page };
 }
 
 export type SectionOverview = NonNullable<ReturnType<typeof sectionSource.getPage>>;

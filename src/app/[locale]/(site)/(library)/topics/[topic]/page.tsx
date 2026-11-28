@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon, InfoIcon } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -84,9 +84,7 @@ export default async function TopicPage({ params }: Props) {
         <h1 className="text-2xl font-semibold sm:text-3xl">
           <TopicLabel slug={topic} />
         </h1>
-        <p lang={content.isFallback ? routing.defaultLocale : undefined} className="text-muted-foreground text-lg">
-          {content.page.data.description}
-        </p>
+        <p className="text-muted-foreground text-lg">{content.page.data.description}</p>
         <p className="text-muted-foreground text-sm">
           {t('partOf')}{' '}
           {sections.map((section, index) => (
@@ -101,16 +99,7 @@ export default async function TopicPage({ params }: Props) {
         <TopicProgressControls topic={topic} />
       </header>
 
-      {content.isFallback && (
-        <p role="note" className="bg-muted flex max-w-3xl items-start gap-2 rounded-xl p-3 text-sm">
-          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t('translationMissing')}
-        </p>
-      )}
-
-      <div lang={content.isFallback ? routing.defaultLocale : undefined}>
-        <Body components={topicMdxComponents} />
-      </div>
+      <Body components={topicMdxComponents} />
 
       {related.length > 0 && (
         <section aria-labelledby="related-topics" className="flex flex-col gap-2">
