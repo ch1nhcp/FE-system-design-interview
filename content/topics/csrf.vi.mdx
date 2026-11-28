@@ -1,0 +1,125 @@
+---
+description: Bảo vệ request đã xác thực có thay đổi state khỏi bị khởi tạo từ site khác bằng kiểm tra tính xác thực của request và nhiều lớp chính sách cookie.
+visual: code
+related: [authentication, authorization, cors, xss, https]
+---
+
+## Tóm tắt
+
+CSRF lạm dụng credentials trình duyệt gắn vào request giả mạo.
+Server xác thực request đổi state; thêm lớp bảo vệ cookie.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Client cùng origin có thể gửi token do server cấp kèm mutation; server phải đối chiếu nó với phiên đã xác thực.
+
+```ts
+async function saveSettings(csrfToken: string, settings: { dailyMinutes: number }) {
+  const response = await fetch('/api/settings', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfToken,
+    },
+    body: JSON.stringify(settings),
+  });
+  if (!response.ok) throw new Error('Chưa xác nhận đã lưu cài đặt');
+}
+```
+
+Token không phải là bảo vệ nếu server không kiểm tra ràng buộc của nó và từ chối giá trị thiếu hoặc sai.
+Không đặt CSRF token trong URL hay log.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Xác thực ý định của request" steps={[
+  {
+    "title": "Trình duyệt gắn credentials sẵn có",
+    "note": "Kẻ tấn công có thể gây ra request mà không đọc được phản hồi"
+  },
+  {
+    "title": "Server kiểm tra ranh giới mutation",
+    "note": "Từ chối thay đổi state qua method an toàn như GET"
+  },
+  {
+    "title": "Kiểm tra tính xác thực và chính sách",
+    "note": "Dùng token gắn với phiên và kiểm tra origin phù hợp"
+  },
+  {
+    "title": "Phân quyền thao tác",
+    "note": "Bảo vệ CSRF không cấp quyền với tài nguyên"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Bảo vệ mọi endpoint liên quan có thay đổi state.
+- Kiểm tra token và chính sách origin trên server.
+- Giữ method an toàn không chứa hành động đổi state.
+- Coi SameSite là một lớp phòng thủ có chủ đích.
+- Ngăn XSS, thứ có thể vô hiệu phòng thủ CSRF.
+
+## Cân nhắc
+
+| Cách làm        | Ưu điểm                  | Hạn chế                |
+| --------------- | ------------------------ | ---------------------- |
+| Kiểm tra token  | Ý định gắn với phiên     | Vòng đời và ràng buộc  |
+| Kiểm tra origin | Tín hiệu request hữu ích | Chính sách deploy      |
+| Cookie SameSite | Giảm dùng từ site khác   | Site không phải origin |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Chặn CORS có ngăn được CSRF không?">
+
+Không: trình duyệt có thể gửi một số request cross-origin ngay cả khi script không đọc được phản hồi.
+Bảo vệ request thay đổi state độc lập với việc chia sẻ phản hồi cross-origin.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="SameSite có luôn đủ không?">
+
+Mức bảo vệ của nó phụ thuộc vào cách deploy, method của request và ranh giới tin cậy same-site.
+Dùng nhiều lớp kiểm tra phía server và cơ chế token được định nghĩa rõ cho ứng dụng thay vì cho rằng một thuộc tính cookie phủ mọi endpoint.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Có nên lưu CSRF token trong URL không?">
+
+Không: URL có thể bị lộ qua lịch sử, referrer hoặc log.
+Phân phối token qua cơ chế được bảo vệ của ứng dụng và gửi nó theo hợp đồng form hoặc header đã chọn.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Trình duyệt có thể gắn cookie phiên vào request được khởi tạo ngoài luồng làm việc dự định của ứng dụng.
+Synchronizer token gắn một giá trị khó đoán với phiên, còn cơ chế double-submit có ký được thiết kế đúng có hợp đồng ràng buộc khác.
+Dùng bảo vệ được duy trì của framework khi có và xem xét tường minh các ngoại lệ như webhook.
+Kiểm tra Origin và Referer cần chính sách origin tin cậy chính xác và hiểu biết về proxy; so khớp chuỗi con không phải allowlist.
+Cookie có SameSite giảm một phần việc gửi từ site khác, nhưng subdomain anh em và kẻ tấn công same-site cần được xem xét riêng.
+
+### Trường hợp biên
+
+- Kẻ tấn công có thể kích hoạt một lần gửi form đơn giản mà không cần đọc CORS thành công.
+- Xoay vòng phiên và nhiều tab cần chiến lược thời hạn token có chủ đích.
+- Lỗ hổng XSS có thể cho phép hành động từ ngữ cảnh trang đáng tin.
+
+### Lỗi thường gặp
+
+- Chỉ kiểm tra trường CSRF token có tồn tại.
+- Dùng GET cho thao tác phá hủy.
+- Bỏ phân quyền phía server vì request đã qua kiểm tra CSRF.
+
+### Tài liệu tham khảo
+
+- [Phòng chống CSRF của OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [CSRF trên MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF)
+- [Chính sách cookie SameSite trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+
+</DeepDive>

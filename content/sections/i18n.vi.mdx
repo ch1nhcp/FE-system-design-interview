@@ -1,0 +1,36 @@
+## Giữ ý nghĩa qua các ngôn ngữ
+
+Quốc tế hóa tách giá trị nghiệp vụ và ý định sản phẩm khỏi cách trình bày riêng của từng ngôn ngữ.
+Dịch trọn thông điệp, mô tả đúng ngôn ngữ thực sự được phân phối và giữ việc nhập chữ cùng layout dùng được cho nhiều hệ chữ viết.
+
+| Chủ đề                | Điểm xuất phát                                    | Cần kiểm tra                                                 |
+| --------------------- | ------------------------------------------------- | ------------------------------------------------------------ |
+| lang và hreflang      | Ngôn ngữ nội dung thật và URL thay thế thật       | Ngữ cảnh phát âm, link đối ứng và dự phòng trung thực        |
+| Right-to-left         | Hướng ngữ nghĩa và layout logic                   | Giá trị trộn, dấu câu, thứ tự focus và icon                  |
+| Template strings      | Thông điệp trọn vẹn có tham số                    | Trật tự từ, nhóm số nhiều và placeholder rich an toàn        |
+| Định dạng theo locale | Ngữ nghĩa giá trị và tùy chọn hiển thị tường minh | Tiền tệ, múi giờ, độ chính xác và nhất quán ở lần render đầu |
+| Chữ trong ảnh         | Chữ thật cho nội dung thiết yếu                   | Bản dịch, reflow, tương phản và văn bản thay thế             |
+| Bộ gõ IME             | Hành vi nhập có nhận biết soạn chữ                | Nhập ứng viên, hủy soạn, phím tắt và giá trị cuối            |
+
+## Giữ các khái niệm độc lập tách biệt
+
+Tùy chọn ngôn ngữ tự nó không xác định tiền tệ, múi giờ hay hướng văn bản.
+Mô hình hóa tường minh các lựa chọn đó ở nơi tác vụ phụ thuộc vào chúng, và lưu giá trị nghiệp vụ tách khỏi chuỗi đã định dạng.
+Tương tự, khung điều hướng đã bản địa hóa không biến bài viết dự phòng tiếng Anh thành bài đã dịch.
+
+Catalog thông điệp nên sở hữu các đơn vị ngữ pháp trọn vẹn và tham số có tên thay vì các mảnh được ghép trong code.
+Cho người dịch đủ ngữ cảnh để giữ ý nghĩa, và kiểm thử bản dịch dài hơn trong giao diện thật.
+Giữ giá trị nội suy do người dùng cung cấp ở dạng dữ liệu thay vì markup không giới hạn.
+
+## Kiểm thử luồng nhạy với ngôn ngữ
+
+| Luồng                     | Cần kiểm tra                                                          |
+| ------------------------- | --------------------------------------------------------------------- |
+| Đổi locale trên deep link | Đích tương ứng, giữ ngữ cảnh tác vụ và markup ngôn ngữ trung thực     |
+| Thông điệp số nhiều và số | Nhóm của locale liên quan và câu chữ có ý nghĩa cho trạng thái không  |
+| RTL có tên nhúng          | Cô lập, dấu câu, bôi chọn và layout logic                             |
+| Hiển thị ngày hoặc giá    | Giá trị nghiệp vụ, locale, tiền tệ và múi giờ đúng                    |
+| Nhập bằng soạn chữ        | Không gửi nhầm, không chuẩn hóa phá hủy, không có kết quả tìm kiếm cũ |
+
+Dùng bộ gõ thật và nội dung ngôn ngữ đại diện bên cạnh kiểm tra tự động.
+Giữ việc xuất bản theo ngôn ngữ, metadata và độ đầy đủ của bản dịch trong một danh mục nhất quán để tín hiệu phát hiện và nội dung hiển thị khớp nhau.

@@ -1,0 +1,122 @@
+---
+description: Phân phối media phát được qua định dạng, segment và buffer phù hợp, đồng thời lên kế hoạch cho chất lượng thích ứng, mức hỗ trợ của trình duyệt và khôi phục khi phát.
+visual: diagram
+related: [adaptive-loading, caching-and-expiry, https, error-handling]
+---
+
+## Tóm tắt
+
+Phát media cân bằng giữa phân phối, buffer và giải mã.
+Chọn player native hoặc pipeline streaming theo tác vụ, độ hỗ trợ và độ trễ.
+
+<VisualPanel tabs={['diagram', 'code']}>
+<VisualTab kind="diagram">
+<FlowDiagram label="Pipeline phát thích ứng" steps={[
+  {
+    "title": "Mô tả media có sẵn",
+    "note": "Manifest có thể xác định rendition và dòng thời gian segment"
+  },
+  {
+    "title": "Chọn biểu diễn được hỗ trợ",
+    "note": "Xét codec, viewport, thông lượng và lựa chọn người dùng"
+  },
+  {
+    "title": "Tải và buffer segment hữu ích",
+    "note": "Điều phối thứ tự append, bộ nhớ và khôi phục"
+  },
+  {
+    "title": "Giải mã và hiển thị truy cập được",
+    "note": "Giữ control, phụ đề và phản hồi lỗi dùng được"
+  }
+]} highlight={1} />
+</VisualTab>
+<VisualTab kind="code">
+
+Bắt đầu từ player native có nhãn và phụ đề trước khi chọn pipeline thích ứng phức tạp hơn.
+
+```html
+<video controls playsinline preload="metadata" poster="/lesson-poster.webp">
+  <source src="/lesson.mp4" type="video/mp4" />
+  <track kind="captions" src="/lesson.vi.vtt" srclang="vi" label="Tiếng Việt" default />
+  <a href="/lesson.mp4">Tải video bài học</a>
+</video>
+```
+
+```ts
+const canUseMse = 'MediaSource' in window && MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E, mp4a.40.2"');
+```
+
+Phép kiểm tra tính năng này không phải player thích ứng.
+Hỗ trợ HLS hoặc DASH có thể dùng đường native của trình duyệt hoặc một player được duy trì dùng MSE, tùy trình duyệt và định dạng.
+
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Phân biệt file progressive với stream thích ứng.
+- Kiểm tra mức hỗ trợ container và codec cùng nhau.
+- Chọn chất lượng từ bằng chứng về buffer và thông lượng.
+- Giới hạn buffer được giữ và dọn tài nguyên.
+- Cung cấp phụ đề và khôi phục phát dùng được.
+
+## Cân nhắc
+
+| Cách làm          | Ưu điểm                     | Hạn chế         |
+| ----------------- | --------------------------- | --------------- |
+| File progressive  | Phân phối đơn giản          | Ít thích ứng    |
+| Segment thích ứng | Đổi chất lượng              | Player phức tạp |
+| Live độ trễ thấp  | Phản hồi gần thời gian thực | Ít biên buffer  |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Phải tải hết video rồi mới phát được không?">
+
+Không: phân phối progressive và hỗ trợ byte-range có thể cho phát trước khi toàn bộ tài nguyên tới.
+Streaming thích ứng thêm manifest và chính sách chọn rendition hoặc segment ngoài hành vi cơ bản đó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Điều gì quyết định việc chọn bitrate thích ứng?">
+
+Ước lượng khả năng phân phối bền vững và buffer có sẵn, đồng thời xét năng lực giải mã, viewport và lựa chọn chất lượng tường minh.
+Tránh coi một mẫu băng thông hay nhãn kết nối là ngân sách cố định đáng tin.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Phải dọn gì khi player unmount?">
+
+Dừng request và listener mình sở hữu, giải phóng tài nguyên media hoặc MSE liên quan và thu hồi object URL mình sở hữu.
+Cũng giới hạn buffer được giữ trong lúc phát lâu để stream thành công không làm bộ nhớ tăng mãi.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Container media và codec audio hoặc video đã encode bên trong là các lựa chọn tương thích riêng biệt.
+Giao thức thích ứng mô tả rendition có sẵn và segment căn theo thời gian để player đổi chất lượng mà không khởi động lại cả tác vụ.
+MSE cho JavaScript đưa dữ liệu media vào pipeline phát của trình duyệt, nhưng tự nó không cung cấp bộ parse manifest, thuật toán thích ứng hay khôi phục lỗi đầy đủ.
+Append vào SourceBuffer cần phối hợp với vòng đời cập nhật, mức hỗ trợ codec và giới hạn buffer của nó.
+Với media live, độ trễ đầu cuối gồm ghi, encode, chia segment, phân phối và buffer ở player; giảm một lớp có thể làm giảm khả năng chịu lỗi ở chỗ khác.
+
+### Trường hợp biên
+
+- Autoplay có thể bị chặn, nên việc bắt đầu phát cần đường khôi phục khi promise bị reject.
+- Cửa sổ live có thể trôi qua vị trí người dùng đã tạm dừng và cần chính sách tiếp tục tường minh.
+- Tải media hoặc segment cross-origin cần cấu hình CORS và credentials phù hợp với đường truy cập của nó.
+
+### Lỗi thường gặp
+
+- Cho rằng phần mở rộng mp4 chứng minh codec được hỗ trợ.
+- Gọi bản thân MSE là giải pháp streaming thích ứng.
+- Bỏ qua phụ đề, bàn phím và hành vi bộ nhớ khi tối ưu bitrate.
+
+### Tài liệu tham khảo
+
+- [Media Source Extensions trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API)
+- [Phần tử video trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/video)
+- [Buffer media trên MDN](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Audio_and_video_delivery/buffering_seeking_time_ranges)
+
+</DeepDive>

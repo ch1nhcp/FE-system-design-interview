@@ -1,0 +1,119 @@
+---
+description: Giữ văn bản thiết yếu là nội dung document thật để nó dịch được, reflow được, luôn sắc nét và có văn bản thay thế có ý nghĩa.
+visual: code
+related: [alt-text, responsive-images, visual-accessibility, long-strings]
+---
+
+## Tóm tắt
+
+Giữ chữ quan trọng trong HTML khi cách trình bày đạt được ở đó.
+Chữ thật dịch và reflow được; văn bản thay thế vẫn tùy ngữ cảnh.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Ảnh quảng bá có thể chỉ để trang trí trong khi thông điệp và hành động thật vẫn là văn bản document bôi chọn được.
+
+```html
+<section aria-labelledby="course-title">
+  <img src="/study-desk.webp" alt="" width="960" height="540" />
+  <h2 id="course-title">Chuẩn bị cho buổi phỏng vấn system design tiếp theo</h2>
+  <p>So sánh đánh đổi và luyện giải thích các quyết định của bạn.</p>
+  <a href="/topics">Khám phá bài học</a>
+</section>
+```
+
+Chỉ dùng alt rỗng vì trong ví dụ này ảnh chỉ thêm phần trang trí.
+Sơ đồ hoặc ảnh mang thông tin có thể cần văn bản thay thế ngắn riêng và lời giải thích đầy đủ hơn.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Tách thông điệp khỏi hình minh họa" steps={[
+  {
+    "title": "Xác định thông tin thiết yếu",
+    "note": "Liệt kê chữ, dữ liệu và hành động người dùng cần"
+  },
+  {
+    "title": "Render văn bản document thật",
+    "note": "Để layout, bản dịch và phóng to hoạt động trên ký tự thật"
+  },
+  {
+    "title": "Chọn văn bản thay thế có ý nghĩa",
+    "note": "Mô tả mục đích mà không lặp lại nội dung bên cạnh vô ích"
+  },
+  {
+    "title": "Kiểm tra cách trình bày khác",
+    "note": "Xem zoom, bản dịch dài ra, tương phản và khi ảnh lỗi"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Giữ nội dung thiết yếu là văn bản bôi chọn được.
+- Cho bản dịch đổi độ dài và layout.
+- Chọn văn bản thay thế theo mục đích.
+- Giữ tương phản trên hình minh họa ở mọi khung cắt.
+- Kiểm tra trải nghiệm khi ảnh không tải được.
+
+## Cân nhắc
+
+| Cách làm         | Ưu điểm              | Hạn chế               |
+| ---------------- | -------------------- | --------------------- |
+| Chữ HTML         | Reflow và dịch được  | Tốn công layout       |
+| Chữ trong hình   | Bố cục cố định       | Thích ứng kém         |
+| Văn bản thay thế | Ý nghĩa phi thị giác | Không reflow hình ảnh |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Alt text có thay được chữ hiển thị thật không?">
+
+Không: nó giúp cung cấp văn bản thay thế nhưng không cho chữ hiển thị reflow, phóng to độc lập hay dịch theo cùng cách.
+Ưu tiên chữ thật khi cách trình bày mong muốn đạt được bằng chữ và styling.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Logo có luôn bị cấm không?">
+
+Không: các tiêu chí liên quan về hình ảnh chữ có ngoại lệ cho cách trình bày thiết yếu, gồm logotype.
+Áp tiêu chí theo ngữ cảnh và vẫn cung cấp tên truy cập có ý nghĩa khi logo đóng vai trò control hoặc link.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Còn biểu đồ phức tạp thì sao?">
+
+Giữ biểu đồ khi hình trực quan hữu ích, kèm văn bản thay thế phù hợp và cách truy cập lời giải thích hoặc dữ liệu liên quan.
+Đừng nén thông điệp quan trọng của nó vào một bitmap không giải thích và cho rằng tên file là đủ.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Chữ thật công bố nội dung ký tự cho hệ thống dịch, công nghệ hỗ trợ, việc bôi chọn và layout thích ứng.
+Bitmap gắn chữ với bố cục pixel cố định và có thể không đọc được khi ảnh chứa nó bị thu nhỏ.
+Nếu chữ nằm trên ảnh, đánh giá tương phản nền thật qua các khung cắt responsive và trạng thái thay vì thử một ảnh chụp màn hình.
+Văn bản thay thế của ảnh phụ thuộc mục đích của nó trong trang, kể cả việc chữ thật bên cạnh đã cung cấp cùng thông tin chưa.
+Quy trình thực sự cần hình minh họa bản địa hóa cũng cần theo dõi phiên bản để ảnh hiển thị và văn bản thay thế không lệch nhau giữa các locale.
+
+### Trường hợp biên
+
+- Ảnh trang trí trùng chữ với heading hiển thị có thể bị đọc lặp nếu được cho cùng văn bản thay thế.
+- Ảnh chụp màn hình có ý nghĩa có thể cần ngữ cảnh mô tả thay vì tái hiện mọi pixel thành thuộc tính alt dài.
+- Khung cắt có thể đẩy phần hình sáng ra sau heading và làm mất hiệu lực cặp tương phản trước đó vẫn chấp nhận được.
+
+### Lỗi thường gặp
+
+- Nén thông điệp hành động duy nhất vào ảnh nền.
+- Dùng alt text thay cho cách trình bày hình ảnh dễ đọc.
+- Cho rằng một tài nguyên ảnh đã dịch co giãn được cho mọi locale và viewport.
+
+### Tài liệu tham khảo
+
+- [Hình ảnh chữ trong WCAG](https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html)
+- [Hướng dẫn về ảnh của WAI](https://www.w3.org/WAI/tutorials/images/)
+- [Ảnh phức tạp theo WAI](https://www.w3.org/WAI/tutorials/images/complex/)
+
+</DeepDive>

@@ -1,0 +1,137 @@
+---
+description: Mô hình hóa chỉnh sửa cục bộ đảo ngược được với lịch sử có giới hạn, đồng thời phân biệt khôi phục state với bù trừ tác dụng phụ bên ngoài và ý định cộng tác.
+visual: code
+related: [reducer-pattern, event-sourcing, conflict-resolution, normalized-state]
+---
+
+## Tóm tắt
+
+Undo và redo di chuyển qua lịch sử chỉnh sửa có ý nghĩa.
+Giới hạn bộ nhớ, gom thay đổi liên quan; tách khôi phục cục bộ khỏi bù trừ bên ngoài.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Lịch sử snapshot giữ các state trước, giá trị hiện tại và các ứng viên redo.
+
+```ts
+type History<T> = { past: T[]; present: T; future: T[] };
+
+function commit<T>(history: History<T>, next: T): History<T> {
+  if (Object.is(history.present, next)) return history;
+  return { past: [...history.past.slice(-49), history.present], present: next, future: [] };
+}
+
+function undo<T>(history: History<T>): History<T> {
+  if (history.past.length === 0) return history;
+  return {
+    past: history.past.slice(0, -1),
+    present: history.past[history.past.length - 1]!,
+    future: [history.present, ...history.future],
+  };
+}
+
+function redo<T>(history: History<T>): History<T> {
+  if (history.future.length === 0) return history;
+  return {
+    past: [...history.past, history.present],
+    present: history.future[0]!,
+    future: history.future.slice(1),
+  };
+}
+```
+
+Snapshot phải luôn bất biến.
+Ví dụ này giữ tối đa 50 mục quá khứ qua commit; nó không triển khai gom chỉnh sửa, lưu trữ hay bù trừ phía server.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Lịch sử chỉnh sửa cục bộ đảo ngược được" steps={[
+  {
+    "title": "Ghi nhận chỉnh sửa có ý nghĩa",
+    "note": "Gom việc gõ hoặc một cử chỉ theo ý định người dùng"
+  },
+  {
+    "title": "Commit state tiếp theo",
+    "note": "Đẩy present cũ và bỏ nhánh redo đã bị bỏ"
+  },
+  {
+    "title": "Di chuyển qua lịch sử",
+    "note": "Undo và redo đổi snapshot mà không chạy lại effect"
+  },
+  {
+    "title": "Xử lý hệ quả bên ngoài",
+    "note": "Dùng thao tác bù trừ tường minh khi hành động server phải đổi"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Gom lịch sử quanh chỉnh sửa có ý nghĩa của người dùng.
+- Xóa redo khi commit một nhánh mới.
+- Giữ snapshot được lưu là bất biến.
+- Giới hạn lịch sử theo số mục và bộ nhớ thực dùng.
+- Coi tác dụng phụ phía server là thao tác riêng.
+
+## Cân nhắc
+
+| Cách làm        | Ưu điểm             | Hạn chế                   |
+| --------------- | ------------------- | ------------------------- |
+| Snapshot        | Khôi phục đơn giản  | Tốn bộ nhớ                |
+| Lệnh nghịch đảo | Ý định gọn          | Nghịch đảo phải đúng      |
+| Bù trừ          | Khôi phục bên ngoài | Thêm hành động có thể lỗi |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="Vì sao chỉnh sửa mới nên xóa redo?">
+
+Các state redo cũ mô tả nhánh đi sau present trước đó.
+Chỉnh sửa mới được commit tạo ra nhánh khác, nên phát lại tương lai đã bị bỏ cần một mô hình lịch sử tường minh khác.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Undo có thu hồi được email hay thanh toán đã gửi?">
+
+Khôi phục snapshot cục bộ không thu hồi được tác dụng phụ bên ngoài.
+Chỉ đưa ra hủy hoặc thao tác bù trừ thật khi hệ thống bên ngoài hỗ trợ, và giải thích kết quả thực tế của nó.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Thứ gì thuộc về lịch sử?">
+
+Thường là chỉnh sửa document có ý nghĩa thay vì hover, loading hay state focus ngẫu nhiên.
+Chọn ranh giới giao dịch người dùng nhìn thấy và khôi phục ngữ cảnh lựa chọn liên quan mà không ghi mọi cập nhật UI thoáng qua.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+Mô hình snapshot tuyến tính biểu diễn các state trước đó và nhánh tiến có thể có từ state hiện tại.
+Undo và redo di chuyển giá trị có sẵn giữa các tập đó; chỉnh sửa thông thường tạo present mới và vô hiệu nhánh tiến cũ.
+Tính bất biến ngăn một thay đổi về sau âm thầm viết lại nhiều snapshot lịch sử cùng lúc.
+Gom việc gõ liên tục hoặc thao tác kéo thành giao dịch hữu ích, với chính sách tường minh cho khoảng nghỉ thời gian và thay đổi lựa chọn.
+Chỉnh sửa cộng tác cần mô hình hiểu ý định để undo của người này không xóa tùy tiện công việc đã được chấp nhận của người khác.
+
+### Trường hợp biên
+
+- Chỉnh sửa không đổi gì không nhất thiết phải tạo thêm bước lịch sử.
+- Snapshot media hoặc document lớn có thể vượt ngân sách bộ nhớ dù số mục đã bị giới hạn.
+- Server từ chối sau lần undo cục bộ có thể cần đối soát thay vì thêm một lần khôi phục snapshot mù quáng.
+
+### Lỗi thường gặp
+
+- Phát lại effect bên ngoài khi phát lại lịch sử UI.
+- Giữ tham chiếu mutable tới state cũ.
+- Hứa undo cộng tác toàn cục chỉ bằng mảng past/present/future cục bộ.
+
+### Tài liệu tham khảo
+
+- [Lịch sử undo trong Redux](https://redux.js.org/usage/implementing-undo-history)
+- [Cập nhật object bất biến trong React](https://react.dev/learn/updating-objects-in-state)
+- [Undo chọn lọc trong Yjs](https://docs.yjs.dev/api/undo-manager)
+
+</DeepDive>

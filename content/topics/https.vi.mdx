@@ -1,0 +1,116 @@
+---
+description: Bảo vệ lưu lượng HTTP bằng TLS, đồng thời tách bạch vận hành chứng chỉ, mixed content và phân quyền của ứng dụng.
+visual: code
+related: [authentication, authorization, csrf, csp]
+---
+
+## Tóm tắt
+
+HTTPS bảo vệ dữ liệu khi truyền và xác thực server qua TLS.
+Dùng trên toàn đường phân phối; mã hóa không làm logic ứng dụng an toàn.
+
+<VisualPanel tabs={['code', 'diagram']}>
+<VisualTab kind="code">
+
+Phản hồi HTTPS có thể đặt chính sách truyền tải và phiên sau khi hệ thống deploy đã hỗ trợ.
+
+```http
+HTTP/1.1 200 OK
+Strict-Transport-Security: max-age=31536000
+Set-Cookie: __Host-session=opaque-token; Path=/; Secure; HttpOnly; SameSite=Lax
+```
+
+Chính sách HSTS này áp dụng cho host sau khi trình duyệt học được nó một cách an toàn.
+Chỉ thêm subdomain hoặc đăng ký preload sau khi đã kiểm tra subdomain sẵn sàng HTTPS và hệ quả vận hành.
+
+</VisualTab>
+<VisualTab kind="diagram">
+<FlowDiagram label="Ranh giới bảo vệ truyền tải" steps={[
+  {
+    "title": "Xác định origin dự định",
+    "note": "URL xác định scheme, host và port"
+  },
+  {
+    "title": "Thiết lập kết nối TLS tin cậy",
+    "note": "Kiểm tra chứng chỉ và bảo vệ byte khi truyền"
+  },
+  {
+    "title": "Phục vụ phụ thuộc an toàn",
+    "note": "Tránh script, media và endpoint API không an toàn"
+  },
+  {
+    "title": "Thực thi quyền của ứng dụng",
+    "note": "Bảo mật truyền tải không cấp quyền cho tác vụ"
+  }
+]} highlight={1} />
+</VisualTab>
+</VisualPanel>
+
+## Ý chính
+
+- Dùng HTTPS cho trang và mọi phụ thuộc của nó.
+- Tự động cấp và gia hạn chứng chỉ.
+- Lên kế hoạch triển khai và khôi phục HSTS có chủ đích.
+- Bảo vệ cả kết nối phía sau điểm kết thúc TLS.
+- Giữ phân quyền và phòng thủ đầu vào.
+
+## Cân nhắc
+
+| Cách làm      | Ưu điểm             | Hạn chế                     |
+| ------------- | ------------------- | --------------------------- |
+| HTTPS         | Bảo vệ khi truyền   | Vận hành chứng chỉ          |
+| HSTS          | Chính sách nâng cấp | State lâu dài ở trình duyệt |
+| Cookie Secure | Giới hạn truyền tải | Không phân quyền hành động  |
+
+## Câu hỏi phỏng vấn
+
+<InterviewQuestion question="HTTPS có ngăn được XSS hay CSRF không?">
+
+Không: kết nối đã mã hóa vẫn có thể phân phối code có lỗ hổng hoặc mang một hành động đã xác thực bị giả mạo.
+Áp dụng độc lập xử lý đầu ra theo ngữ cảnh, kiểm tra tính xác thực của request và phân quyền phía server.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Vì sao redirect HTTP không giống HSTS?">
+
+Request HTTP đầu tiên có thể bị lộ trước khi redirect tới.
+HSTS nâng cấp các request về sau khi đã học được chính sách tin cậy; preload có hệ quả đăng ký và gỡ bỏ riêng.
+
+</InterviewQuestion>
+
+<InterviewQuestion question="Kết thúc TLS ở đâu làm đổi mô hình mối đe dọa?">
+
+Proxy có thể giải mã lưu lượng trước khi chuyển tiếp về origin.
+Bảo vệ chặng đó theo ranh giới mạng của nó, và chỉ tin header scheme hay danh tính được chuyển tiếp từ các proxy đã cấu hình.
+
+</InterviewQuestion>
+
+<DeepDive>
+
+### Cơ chế hoạt động
+
+TLS cung cấp tính bí mật và toàn vẹn cho kết nối và xác thực danh tính server qua chuỗi tin cậy của chứng chỉ.
+Nó không chứng minh doanh nghiệp đứng sau trang đáng tin hay nội dung trả về không có lỗ hổng.
+Theo dõi ngày hết hạn chứng chỉ, cấu hình giao thức được hỗ trợ và redirect an toàn thành công như các thuộc tính vận hành.
+Trình duyệt áp quy tắc secure context cho nhiều API mạnh, với một số ngoại lệ hạn chế cho phát triển cục bộ được coi là có thể tin cậy.
+Giữ tài nguyên và URL API HTTP ngoài trang an toàn; mixed content có thể bị chặn hoặc nâng cấp tùy tài nguyên và hành vi trình duyệt.
+
+### Trường hợp biên
+
+- URL loopback cục bộ có thể được coi là tin cậy mà không đại diện cho một deploy HTTP production an toàn.
+- HSTS includeSubDomains có thể làm hỏng subdomain chưa sẵn sàng HTTPS.
+- Chứng chỉ hết hạn có thể làm gián đoạn toàn bộ tác vụ trước khi code khôi phục của ứng dụng kịp chạy.
+
+### Lỗi thường gặp
+
+- Coi mã hóa là thay thế cho xác thực hoặc phân quyền.
+- Gửi dữ liệu nhạy cảm qua chặng backend không an toàn mà chưa đánh giá ranh giới đó.
+- Bật preload hoặc phủ HSTS rộng mà không có danh mục và kế hoạch triển khai.
+
+### Tài liệu tham khảo
+
+- [Cấu hình TLS trên MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/TLS)
+- [HSTS trên MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security)
+- [Secure context trên MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts)
+
+</DeepDive>

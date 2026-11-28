@@ -1,0 +1,35 @@
+## Chọn hợp đồng state và tương tác
+
+Các pattern này giải quyết những vấn đề khác nhau: lấy thêm dữ liệu, suy ra state, đảo ngược chỉnh sửa, phát media và đối soát ý định đồng thời.
+Chọn hợp đồng mà tác vụ cần thay vì coi tên pattern là một kiến trúc hoàn chỉnh.
+
+| Pattern             | Hữu ích khi                                                          | Nghĩa vụ chính                                                  |
+| ------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Infinite scrolling  | Người đọc lướt một collection mở rộng dần                            | Chặn request, focus, giới hạn tài nguyên và điều hướng quay lại |
+| Event sourcing      | Sự kiện đã chấp nhận bền vững định nghĩa lịch sử có thẩm quyền       | Schema sự kiện, thứ tự, phát lại và projection                  |
+| Reducer pattern     | Các chuyển trạng thái cục bộ liên quan cần một chủ sở hữu tường minh | Chuyển trạng thái thuần và effect tách riêng                    |
+| Undo/redo           | Người dùng đảo ngược chỉnh sửa có ý nghĩa                            | Phạm vi lịch sử, tính bất biến và bù trừ bên ngoài              |
+| Media streaming     | Việc phát phải cân bằng phân phối và giải mã                         | Tương thích, buffer, khả năng truy cập và khôi phục             |
+| Conflict resolution | Nhiều bên ghi hành động trên state đang thay đổi                     | Kiểm tra phiên bản, chính sách nghiệp vụ và giữ ý định          |
+
+## Làm rõ quyền sở hữu
+
+Reducer không ngụ ý store toàn cục hay log sự kiện bền vững.
+Undo một snapshot cục bộ không đảo ngược được thanh toán bên ngoài hay xóa an toàn chỉnh sửa đã được chấp nhận của người cộng tác khác.
+Tự tải tăng dần không giới hạn DOM hay bộ nhớ, và MSE không cung cấp một player thích ứng hoàn chỉnh.
+
+Giữ rõ trách nhiệm của state có thẩm quyền và phần trình bày phía client.
+Với ghi đồng thời, kiểm tra giả định một cách nguyên tử tại ranh giới có thẩm quyền và giữ công việc cục bộ khi đối soát.
+Với giao diện bất đồng bộ, gắn đủ định danh thao tác để từ chối kết quả cũ mà không giấu các kết quả chưa được giải quyết.
+
+## Kiểm tra đường lỗi
+
+| Thay đổi                             | Kiểm tra hữu ích                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| Nối thêm một trang                   | Kích hoạt trùng, cursor đã hết, khôi phục bằng bàn phím và nút Back      |
+| Phát lại hoặc undo chuyển trạng thái | Lịch sử bất biến, state tất định và không có tác dụng phụ trùng          |
+| Đổi rendition media                  | Hỗ trợ codec, căn segment, buffer và phụ đề liên tục                     |
+| Lưu bản nháp đã cũ                   | Bị từ chối có điều kiện, state remote hiện tại và quyết định gộp an toàn |
+
+Infinite scrolling và Event sourcing tái dùng trang và trạng thái tiến độ sẵn có của chúng.
+Đánh giá pattern với giới hạn tài nguyên thực tế và tình huống gián đoạn, gồm phiên dài, thay đổi offline và hành động bên ngoài thất bại.
