@@ -131,7 +131,7 @@ test.describe('performance batch', () => {
 
   for (const sample of [
     { slug: 'debouncing-and-throttling', label: 'Lần xử lý', value: '2', initial: '0' },
-    { slug: 'loading-sequence', label: 'Hiện nội dung', value: '900 ms', initial: '900 ms' },
+    { slug: 'loading-sequence', label: 'Hiện nội dung', value: '900 ms', initial: '…' },
     { slug: 'list-virtualization', label: 'Hàng được mount', value: '7', initial: '7' },
   ]) {
     test(`steps and restarts the Vietnamese ${sample.slug} animation`, async ({ page }) => {
