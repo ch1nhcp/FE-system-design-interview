@@ -264,7 +264,8 @@
     "conflict-resolution": "Conflict resolution"
   },
   "LocaleSwitcher": {
-    "label": "Language"
+    "label": "Language",
+    "switching": "Switching language…"
   },
   "ThemeToggle": {
     "label": "Toggle theme"

@@ -8,7 +8,8 @@ import { LocaleSwitcher } from './locale-switcher';
 
 const replace = vi.fn();
 
-vi.mock('@/i18n/navigation', () => ({
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/',
   useRouter: () => ({ replace }),
 }));
@@ -36,7 +37,7 @@ describe('LocaleSwitcher', () => {
     await user.click(screen.getByRole('button', { name: 'EN' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'VI' }));
 
-    expect(replace).toHaveBeenCalledExactlyOnceWith('/?tab=checklist#performance', { locale: 'vi' });
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/vi?tab=checklist#performance');
   });
 
   it('lists every supported locale', async () => {

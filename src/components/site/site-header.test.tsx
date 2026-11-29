@@ -6,6 +6,10 @@ import { renderWithIntl } from '@/test/render-with-intl';
 import { SiteHeader } from './site-header';
 
 vi.mock('@/i18n/navigation', () => import('@/test/mock-navigation'));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({}),
+}));
 
 describe('SiteHeader', () => {
   it('links home and to the main pages, with theme, language and menu controls', () => {

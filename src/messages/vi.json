@@ -264,7 +264,8 @@
     "conflict-resolution": "Giải quyết xung đột (conflict resolution)"
   },
   "LocaleSwitcher": {
-    "label": "Ngôn ngữ"
+    "label": "Ngôn ngữ",
+    "switching": "Đang đổi ngôn ngữ…"
   },
   "ThemeToggle": {
     "label": "Đổi giao diện sáng/tối"

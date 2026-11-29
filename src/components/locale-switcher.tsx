@@ -1,8 +1,10 @@
 'use client';
 
-import { Languages } from 'lucide-react';
+import { Languages, LoaderCircle } from 'lucide-react';
 import type { Locale } from 'next-intl';
 import { hasLocale, useLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -12,7 +14,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import { getPathname, usePathname } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 
 const localeLabels: Record<Locale, string> = {
@@ -25,25 +27,35 @@ export function LocaleSwitcher() {
   const activeLocale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   function switchLocale(value: string) {
-    if (!hasLocale(routing.locales, value)) {
+    if (isPending || value === activeLocale || !hasLocale(routing.locales, value)) {
       return;
     }
 
     // Read at click time so the static page needs no Suspense boundary,
     // and the hash survives too (useSearchParams can't see it).
     const { search, hash } = window.location;
-    router.replace(`${pathname}${search}${hash}`, { locale: value });
+    const destination = getPathname({ href: pathname, locale: value });
+    startTransition(() => {
+      // Locale detection is disabled, so the canonical URL can select the locale directly.
+      router.replace(`${destination}${search}${hash}`);
+    });
   }
 
   return (
     <div className="flex items-center gap-2">
       <span className="text-muted-foreground sr-only text-sm @min-[40rem]/site-header:not-sr-only">{t('label')}</span>
-      <DropdownMenu>
+      <DropdownMenu open={open} onOpenChange={(nextOpen) => setOpen(nextOpen && !isPending)}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm">
-            <Languages data-icon="inline-start" />
+          <Button variant="outline" size="sm" aria-disabled={isPending}>
+            {isPending ? (
+              <LoaderCircle aria-hidden="true" data-icon="inline-start" className="motion-safe:animate-spin" />
+            ) : (
+              <Languages aria-hidden="true" data-icon="inline-start" />
+            )}
             {localeLabels[activeLocale]}
           </Button>
         </DropdownMenuTrigger>
@@ -57,6 +69,9 @@ export function LocaleSwitcher() {
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <span aria-live="polite" aria-atomic="true" className="sr-only">
+        {isPending ? t('switching') : null}
+      </span>
     </div>
   );
 }
