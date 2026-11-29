@@ -2,6 +2,11 @@
   "Common": {
     "close": "Close"
   },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "This page does not exist or has moved. Return to the checklist to keep studying.",
+    "home": "Back to home"
+  },
   "Metadata": {
     "title": "Front End System Design Interview Prep",
     "description": "Cheatsheets, visuals and a progress checklist for front end system design interviews."

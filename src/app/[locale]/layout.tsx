@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Geist } from 'next/font/google';
 
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
@@ -11,12 +10,9 @@ import { QueryProvider } from '@/lib/query';
 import { createPageMetadata } from '@/lib/seo/metadata';
 import { getPageInfo } from '@/lib/seo/page-info';
 
-import '../globals.css';
+import { geistSans } from '../fonts';
 
-const geistSans = Geist({
-  variable: '--font-sans',
-  subsets: ['latin', 'latin-ext'],
-});
+import '../globals.css';
 
 type Props = Readonly<{
   children: React.ReactNode;
@@ -49,7 +45,7 @@ export default async function RootLayout({ children, params }: Props) {
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className={`${geistSans.variable}`}>
+      <body className={geistSans.variable}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <NextIntlClientProvider>
             <QueryProvider>{children}</QueryProvider>
