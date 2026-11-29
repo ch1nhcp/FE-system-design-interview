@@ -65,6 +65,7 @@ const nextConfig: NextConfig = {
     return redirects;
   },
   experimental: {
+    globalNotFound: true,
     // Enable caching for next build. FileSystem caching is enabled by default for development
     turbopackFileSystemCacheForBuild: true,
   },

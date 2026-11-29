@@ -2,6 +2,11 @@
   "Common": {
     "close": "Đóng"
   },
+  "NotFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Trang này không tồn tại hoặc đã được chuyển. Về checklist để tiếp tục học.",
+    "home": "Về trang chủ"
+  },
   "Metadata": {
     "title": "Ôn phỏng vấn Front End System Design",
     "description": "Cheatsheet, hình minh hoạ và checklist tiến độ cho vòng phỏng vấn front end system design."
