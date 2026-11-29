@@ -56,11 +56,11 @@ Other topics use a static diagram or a code example, declared in the topic front
 | --------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | 0. Foundations        | Commit current work, this plan, Vitest and Playwright in CI, Fumadocs spike, one animation prototype (done) | Tests run in CI, content pipeline and visual approach decided                   |
 | 1. Site skeleton      | Layout, routes, topic registry, progress store v2, dashboard (done)                                         | Every route renders with placeholder content and tests pass                     |
-| 2. Template and pilot | Two-column topic layout, visual components, the full Real-time updates section                              | The user reviews depth and tone before more content is written                  |
-| 3. English content    | The remaining 13 sections, one or two sections per PR                                                       | All 14 sections are written                                                     |
-| 4. Study tools        | RADIO guide, Cmd+K search, flashcards, "review again" filter                                                | All study flows work in both UI locales with keyboard and mobile coverage       |
-| 5. Polish             | Core Web Vitals, accessibility audit, production SEO and Open Graph images                                  | Documented performance/accessibility evidence and validated production metadata |
-| 6. Vietnamese content | Vietnamese topic pages and section overviews                                                                | All 81 topics and 14 overviews translated, with language and layout checks      |
+| 2. Template and pilot | Two-column topic layout, visual components, the full Real-time updates section (done)                       | The user reviews depth and tone before more content is written                  |
+| 3. English content    | The remaining 13 sections, one or two sections per PR (done)                                                | All 14 sections are written                                                     |
+| 4. Study tools        | RADIO guide, Cmd+K search, flashcards, "review again" filter (done)                                         | All study flows work in both UI locales with keyboard and mobile coverage       |
+| 5. Polish             | Core Web Vitals, accessibility audit, production SEO and Open Graph images (done)                           | Documented performance/accessibility evidence and validated production metadata |
+| 6. Vietnamese content | Vietnamese topic pages and section overviews (done)                                                         | All 81 topics and 14 overviews translated, with language and layout checks      |
 | Later                 | Case studies                                                                                                | Outside the current completion goal                                             |
 
 ## Phase 0 findings
@@ -195,7 +195,7 @@ The new topics use code and diagrams to explain trust boundaries, language-sensi
 - Flashcards support section and review filters, answer reveal, previous/next navigation and the existing topic-level progress store.
 - The dashboard also filters the checklist to review topics while preserving overall and full-section progress counts.
 - Removing a reviewed topic moves focus to the next question, a recovery action or the checklist summary instead of leaving focus on the page body.
-- Topic translations remain Phase 6 work; flashcards retain the actual content language until each translation is published.
+- Topic translations were left to Phase 6; until then flashcards kept the actual content language of each lesson.
 
 Phase 4 validation uses a production preview on port 3101 because another worktree owns port 3100.
 All 844 unit tests pass with 96.84% line coverage.
@@ -221,25 +221,25 @@ The deck now adjusts its index for all removed cards, and browser regressions ve
 Detailed measurements, reproduction commands, release configuration and the limits of the lab/accessibility evidence live in [the Phase 5 audit](./PHASE_5_AUDIT.md).
 The original Phase 5 validation used an explicit fixture domain; the final Vercel preview validation is recorded below.
 No production field Core Web Vitals percentile is claimed.
-The remaining implementation phase is all 81 Vietnamese topic translations and all 14 Vietnamese section overviews.
+At the end of Phase 5, the remaining implementation phase was all 81 Vietnamese topic translations and all 14 Vietnamese section overviews.
 Phase 5 validation passes 853 unit tests with 94.48% line coverage and 222 E2E tests, with ten device-specific skips.
 The final standards and spec reviews have no unresolved findings.
 
 ## Phase 6 progress
 
-| Batch | Sections                        | New unique topics | Overviews | Status                  |
-| ----- | ------------------------------- | ----------------- | --------- | ----------------------- |
-| 1     | Real-time updates               | 4                 | 1         | Merged                  |
-| 2     | Architecture, State management  | 9                 | 2         | Merged                  |
-| 3     | Back end APIs, Component APIs   | 9                 | 2         | Merged (stacked branch) |
-| 4     | Networking techniques           | 8                 | 1         | Merged (stacked branch) |
-| 5     | Performance                     | 14                | 1         | In review               |
-| 6     | Images, Accessibility           | 12                | 2         | In review               |
-| 7     | SEO, User experience            | 10                | 2         | In review               |
-| 8     | Security, i18n, Common patterns | 15                | 3         | In review               |
+| Batch | Sections                        | New unique topics | Overviews | Status |
+| ----- | ------------------------------- | ----------------- | --------- | ------ |
+| 1     | Real-time updates               | 4                 | 1         | Merged |
+| 2     | Architecture, State management  | 9                 | 2         | Merged |
+| 3     | Back end APIs, Component APIs   | 9                 | 2         | Merged |
+| 4     | Networking techniques           | 8                 | 1         | Merged |
+| 5     | Performance                     | 14                | 1         | Merged |
+| 6     | Images, Accessibility           | 12                | 2         | Merged |
+| 7     | SEO, User experience            | 10                | 2         | Merged |
+| 8     | Security, i18n, Common patterns | 15                | 3         | Merged |
 
-Vietnamese coverage is now 81 of 81 unique topics and 14 of 14 section overviews in the working branch.
-Batches 3 and 4 merged into stacked feature branches rather than `main`, so they land on `main` together with batches 5 to 8.
+Vietnamese coverage is now 81 of 81 unique topics and 14 of 14 section overviews on `main`.
+Batches 3 and 4 first merged into stacked feature branches, so they reached `main` together with batches 5 to 8 in PR #17.
 Shared topics reuse one translation, including Event sourcing under both State management and Common patterns.
 Case studies remain outside the completion goal.
 
@@ -327,13 +327,14 @@ The Vietnamese E2E suite derives its topic lists from the registry, checks all 8
 
 Summary height was checked with a production build at 1440 by 900 before E2E.
 Translated TL;DR paragraphs wrap more than English, so several were shortened to two lines; two trade-off tables were shortened where cells wrapped.
-All 81 Vietnamese summaries stay at or below 795 pixels locally, preserving the Linux CI headroom.
+All 81 Vietnamese summaries stayed at or below 795 pixels locally, but the CSP summary still exceeded the budget on Linux; the fix is recorded below.
 All 111 distinct reference URLs in the new translations return HTTP 200.
 
 ### Completion verification
 
-All planned implementation is present in the Phase 6 PR branch: 81 English lessons, 81 Vietnamese lessons and 14 section overviews per locale.
-The remaining review and merge status is tracked by PR #17; case studies remain outside scope.
+All planned implementation is on `main`: 81 English lessons, 81 Vietnamese lessons and 14 section overviews per locale.
+PR #17 merged on 2026-11-29 (Asia/Ho_Chi_Minh) with the type-check, lint, unit, E2E and Vercel checks passing.
+Case studies remain outside scope.
 The final standards and spec reviews have no unresolved findings.
 The overview fallback gap found in review now shares the topic translation guard.
 A missing Vietnamese overview was reproduced as an English heading under a Vietnamese URL; removing the same file now fails the production build with its path.
