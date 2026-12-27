@@ -1,177 +1,108 @@
-# Front End System Design Checklist
+# Front End System Design Interview Prep
 
-An interactive checklist of front end system design interview topics, built with Next.js 16 and available in English and Vietnamese.
+A bilingual study site for front end system design interviews, with 81 topic cheatsheets across 14 sections in English and Vietnamese.
 
-## Tech Stack
+## Study tools
 
-- **Framework** - Next.js 16 (App Router), React 19, React Compiler enabled
-- **Language** - TypeScript (strict, `noUncheckedIndexedAccess`)
-- **Styling** - Tailwind CSS v4, `tw-animate-css`
-- **UI** - shadcn/ui (radix-nova style), Lucide icons, Sonner toasts, next-themes
-- **i18n** - next-intl (`/` for English default, `/vi` for Vietnamese)
-- **Client state** - Zustand
-- **Server state / data fetching** - TanStack Query v5 (+ devtools)
-- **Forms** - React Hook Form + `@hookform/resolvers` (Zod)
-- **Validation** - Zod (shared client/server schemas)
-- **Env vars** - T3 Env with Zod validation
-- **Tooling** - pnpm, oxlint, oxfmt, husky, commitlint, renovate
+| English route         | Vietnamese route         | What you can do                                                    |
+| --------------------- | ------------------------ | ------------------------------------------------------------------ |
+| `/`                   | `/vi`                    | Track what you've learned and see which topics to review again.    |
+| `/sections/[section]` | `/vi/sections/[section]` | Read a section overview and browse its topics.                     |
+| `/topics/[topic]`     | `/vi/topics/[topic]`     | Study a cheatsheet with visuals, interview questions and examples. |
+| `/framework`          | `/vi/framework`          | Plan an interview answer with the RADIO framework.                 |
+| `/flashcards`         | `/vi/flashcards`         | Practice interview questions by section or review status.          |
 
-## Prerequisites
+Use the Search button or Cmd/Ctrl+K to find topics in the current language.
+Progress is saved in the current browser and shared between both languages, so switching languages keeps your checklist.
+Use the language switcher to choose English or Vietnamese.
 
-- Node.js 24 (see [`.nvmrc`](./.nvmrc))
-- pnpm 11
+## Run locally
 
-## Getting Started
+Use Node.js 24 (see [`.nvmrc`](./.nvmrc)) and pnpm 11.9.0 (pinned in [`package.json`](./package.json)).
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-English is served at `/`, Vietnamese at `/vi`.
+Open [the English dashboard](http://localhost:3000) or [the Vietnamese dashboard](http://localhost:3000/vi).
+Development defaults to `http://localhost:3000` for the canonical origin.
 
-## Docker
+## Edit study content
 
-The [`Dockerfile`](./Dockerfile) uses a multi-stage build with Next.js `output: 'standalone'` for a minimal production image.
+1. Register new topic and section slugs in [the topic registry](./src/lib/topics/registry.ts), which sets section membership and reading order.
+2. Write English MDX in [`content/topics/`](./content/topics) or [`content/sections/`](./content/sections) and add the Vietnamese version alongside it as `<slug>.vi.mdx`.
+3. Add or update topic titles and section titles and descriptions in both [message files](./src/messages).
+4. For topics, set `description` and `visual` in frontmatter and use `related` for optional links to other registered topics.
+5. Give each topic two to four `InterviewQuestion` blocks with literal question strings and Markdown answers.
+
+The production build requires both languages for every registered topic and section.
+Fumadocs compiles the MDX and builds a search index for each language, and the flashcard deck uses the interview questions from the same MDX.
+See [WebSockets](./content/topics/websockets.mdx) for a complete topic example and [the implementation plan](./docs/PLAN.md) for the content conventions.
+
+## Checks
+
+| Command                  | What it runs                                              |
+| ------------------------ | --------------------------------------------------------- |
+| `pnpm type-check`        | Next.js type generation and the TypeScript checker.       |
+| `pnpm lint`              | Type-aware Oxlint.                                        |
+| `pnpm lint:fix`          | Type-aware Oxlint with automatic fixes.                   |
+| `pnpm format:check`      | Oxfmt without writing changes.                            |
+| `pnpm format`            | Oxfmt with changes written to disk.                       |
+| `pnpm test`              | Vitest unit, component and content tests.                 |
+| `pnpm test:watch`        | Vitest in watch mode.                                     |
+| `pnpm test:coverage`     | Vitest with coverage.                                     |
+| `pnpm test:e2e`          | Playwright on desktop and mobile Chromium, including axe. |
+| `pnpm audit:performance` | Lighthouse against a running production server.           |
+
+For browser tests, install Chromium once and supply the canonical origin for the production build.
+Playwright builds and starts the app at `http://localhost:3100` unless it reuses a server already running there.
 
 ```bash
-docker build --build-arg SITE_URL=https://your-domain.example -t multo .
-docker run -p 3000:3000 multo
+pnpm exec playwright install chromium
+SITE_URL=https://study.example.org pnpm test:e2e
 ```
 
-The canonical origin is required when building production metadata and is retained in the image.
-Pass other runtime environment variables with `-e` or `--env-file .env.local`.
-See [`.env.example`](./.env.example) for the validated variables.
+The performance audit defaults to `http://localhost:3101` and writes reports to `artifacts/performance/`.
+Use `AUDIT_BASE_URL` or `AUDIT_OUTPUT_DIR` to override those defaults.
+See [the performance and accessibility audit](./docs/PHASE_5_AUDIT.md) for the audit procedure and historical results.
 
-## Production build
+## Production
 
-Set `SITE_URL` to the actual canonical origin, without a path, query or credentials.
-Production builds fail when no valid canonical origin is available.
+Set `SITE_URL` to the canonical HTTP(S) origin without a path, credentials, query or fragment.
+T3 Env and Zod validate the setting at build time.
+See [`.env.example`](./.env.example) for local configuration.
 
 ```bash
 SITE_URL=https://your-domain.example pnpm build
 SITE_URL=https://your-domain.example pnpm start
 ```
 
-On Vercel, an unset `SITE_URL` uses the managed `VERCEL_PROJECT_PRODUCTION_URL` with HTTPS, including preview builds.
-An explicit `SITE_URL` takes precedence; outside Vercel it remains required for production.
-The managed hostname passes the same origin validation as an explicit URL.
+On Vercel, the app uses HTTPS and the managed `VERCEL_PROJECT_PRODUCTION_URL` when `SITE_URL` is unset, including in preview builds.
+Outside Vercel, production requires an explicit `SITE_URL`.
+The origin is baked into the prerendered metadata, sitemap, structured data and share image URLs, so changes require a rebuild.
 
-The origin is baked into static metadata, sitemap entries, JSON-LD and share image URLs.
-Changing it requires a rebuild.
-CI uses `https://study.example.org` as a test fixture.
-The local development server defaults to `http://localhost:3000`.
+### Docker
 
-See [the implementation plan](./docs/PLAN.md) for content scope and [the Phase 5 audit](./docs/PHASE_5_AUDIT.md) for reproducible performance, accessibility and SEO checks.
+The [Dockerfile](./Dockerfile) packages Next.js standalone output and retains the build-time `SITE_URL`.
+Create an empty `public/` directory on a fresh checkout because the Dockerfile copies it into the runtime image.
 
-## Scripts
-
-| Command                  | Description                                                   |
-| ------------------------ | ------------------------------------------------------------- |
-| `pnpm dev`               | Start the development server (Turbopack).                     |
-| `pnpm build`             | Create a production build.                                    |
-| `pnpm start`             | Serve the production build.                                   |
-| `pnpm type-check`        | Run `next typegen` + `tsc --noEmit`.                          |
-| `pnpm lint`              | Lint with oxlint.                                             |
-| `pnpm lint:fix`          | Auto-fix lint issues.                                         |
-| `pnpm format`            | Format with oxfmt.                                            |
-| `pnpm format:check`      | Check formatting without writing.                             |
-| `pnpm test:coverage`     | Run units and content rules with coverage.                    |
-| `pnpm test:e2e`          | Run production desktop/mobile flows and accessibility checks. |
-| `pnpm audit:performance` | Measure a running production preview, default port 3101.      |
-
-## Project Structure
-
-- [`src/app/[locale]/`](./src/app/[locale]) - App Router pages, locale-scoped.
-- [`src/components/`](./src/components) - Shared React components.
-- [`src/components/ui/`](./src/components/ui) - shadcn/ui primitives.
-- [`src/i18n/`](./src/i18n) - next-intl routing, navigation, and request config.
-- [`src/messages/`](./src/messages) - Translation files (`en.json`, `vi.json`).
-- [`src/stores/`](./src/stores) - Zustand stores.
-- [`src/lib/query/`](./src/lib/query) - TanStack Query client factory and provider.
-- [`src/lib/env/`](./src/lib/env) - T3 Env schemas for client/server variables.
-- [`src/proxy.ts`](./src/proxy.ts) - next-intl middleware (renamed to `proxy.ts` in Next 16).
-- [`redirects.ts`](./redirects.ts) - Redirect rules consumed by `next.config.ts`.
-- [`global.d.ts`](./global.d.ts) - next-intl `AppConfig` typing (`Locale`, `Messages`).
-
-## Internationalization
-
-Locales are declared in [`src/i18n/routing.ts`](./src/i18n/routing.ts):
-
-- Default locale (English) is served without a URL prefix (`localePrefix: 'as-needed'`).
-- Vietnamese is served under `/vi`.
-- Browser language auto-detection is disabled - users switch languages explicitly via the locale switcher.
-
-To add a new locale:
-
-1. Add its code to `routing.locales` in [`src/i18n/routing.ts`](./src/i18n/routing.ts).
-2. Add a matching `src/messages/<locale>.json`.
-3. Add a label to `localeLabels` in [`src/components/locale-switcher.tsx`](./src/components/locale-switcher.tsx).
-4. If the locale needs locale-prefixed redirects (like `/vi/index` → `/vi`), add them to [`redirects.ts`](./redirects.ts).
-
-## Data Fetching (TanStack Query)
-
-`QueryClientProvider` is wired in [`src/app/[locale]/layout.tsx`](./src/app/[locale]/layout.tsx) via [`src/lib/query/query-provider.tsx`](./src/lib/query/query-provider.tsx).
-The client is created with an `isServer` singleton so each SSR request gets a fresh instance while the browser reuses one.
-
-```tsx
-'use client';
-import { useQuery } from '@tanstack/react-query';
-
-export function Users() {
-  const { data } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => fetch('/api/users').then((r) => r.json()),
-  });
-  return <pre>{JSON.stringify(data, null, 2)}</pre>;
-}
+```bash
+mkdir -p public
+docker build --build-arg SITE_URL=https://your-domain.example -t fe-system-design-interview .
+docker run --rm -p 3000:3000 fe-system-design-interview
 ```
 
-Devtools are rendered via `ReactQueryDevtools` (bottom-left floating button in development).
+## Code map
 
-## Forms (React Hook Form + Zod)
+The site uses Next.js 16 App Router, React 19 with the React Compiler, TypeScript, Tailwind CSS 4 and shadcn/ui with Radix.
 
-`react-hook-form` is paired with `@hookform/resolvers/zod` for schema-first validation:
-
-```tsx
-'use client';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-
-const schema = z.object({ email: z.email() });
-type Values = z.infer<typeof schema>;
-
-export function SignInForm() {
-  const form = useForm<Values>({ resolver: zodResolver(schema) });
-  return <form onSubmit={form.handleSubmit((v) => console.info(v))}>{/* ... */}</form>;
-}
-```
-
-Run `pnpm dlx shadcn@latest add form` to install the shadcn `Form` primitive that integrates with RHF.
-
-## Environment Variables
-
-Managed with [T3 Env](https://env.t3.gg/).
-Add variables to:
-
-- [`src/lib/env/client.ts`](./src/lib/env/client.ts) - client-side (must be prefixed `NEXT_PUBLIC_`).
-- [`src/lib/env/server.ts`](./src/lib/env/server.ts) - server-side.
-
-Values go in `.env.local` (not committed).
-
-## Git Hooks
-
-Husky is configured in [`.husky/`](./.husky):
-
-- `commit-msg` - commitlint enforces [Conventional Commits](https://www.conventionalcommits.org/).
-- `post-merge` - runs `pnpm install` if `pnpm-lock.yaml` changed.
-- `pre-commit` - disabled by default. Enable with:
-  ```bash
-  echo 'HUSKY_ENABLED=true' > .husky/_/pre-commit.options
-  ```
+- [`src/app/`](./src/app) contains the localized pages, static search index, sitemap and share image routes.
+- [`src/lib/content/`](./src/lib/content) loads and validates MDX and derives the study catalog.
+- [`src/i18n/`](./src/i18n) configures next-intl routing, with unprefixed English and Vietnamese under `/vi`.
+- [`src/stores/`](./src/stores) persists topic progress with Zustand and browser local storage.
+- [`src/components/mdx/`](./src/components/mdx) and [`src/components/visuals/`](./src/components/visuals) render cheatsheets, code examples, diagrams and animations.
 
 ## License
 
-MIT - see [LICENSE.md](./LICENSE.md).
+[MIT](./LICENSE.md).
