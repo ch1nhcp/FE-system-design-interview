@@ -115,7 +115,8 @@ Decision: animations are React SVG rendered from a pure model at a point in time
 - MDX components (`VisualPanel`, `VisualTab`, `InterviewQuestion`, `DeepDive`, visuals) are provided to MDX without imports, from `src/components/mdx/mdx-components.tsx`.
 - The two-column layout is pure CSS: MDX hands its `wrapper` the whole document as a single element, so React cannot split out the panel. On `xl` screens `.topic-body:has(> .topic-visual)` becomes a grid with the panel sticky in the second column; on smaller screens the panel stays inline after the TL;DR.
 - Prose spacing uses top margins only, because grid items do not collapse margins.
-- `html, body { overflow-x: hidden }` from the starter made `body` a scroll container and silently broke every `position: sticky` (header, sidebar, panel). It is now `overflow-x: clip`.
+- `html, body { overflow-x: hidden }` from the starter made `body` a scroll container and silently broke every `position: sticky` (header, sidebar, panel). It is now `overflow-x: clip` on `body` only.
+  Never set overflow on `html`: the browser then stops applying body's overflow to the viewport, so the scroll lock of an open menu or dialog makes `body` a scroll container and moves the sticky header, and the language menu anchored to it, off screen.
 - Section overviews live in `content/sections/<section>.mdx` and render below the topic list, for example the "How to choose" table of Real-time updates.
 - The transport animation covers short polling, long polling, SSE and WebSocket, with held requests, the open connection and client-to-server messages, so each topic opens on its own mode and can be compared with the others.
 - Code examples in the 25rem panel scroll horizontally; code blocks are focusable so keyboard users can scroll them.
